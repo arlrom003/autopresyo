@@ -99,13 +99,22 @@ dialog::backdrop { background: rgb(10 28 42 / 75%); overflow: hidden; overscroll
 .market-status { padding: .8rem 1rem; border-left: 3px solid #0c4c7c; background: #eaf3f8; }
 .market-empty { padding: 2rem; border: 1px solid #dce3e5; background: white; color: #526a7b; }
 .market-card .card-body p { overflow-wrap: anywhere; }
+.market-photo { display: block; width: 100%; aspect-ratio: 16/10; object-fit: cover; background: #e5ebec; }
+.my-cars { display: grid; gap: .7rem; max-width: 50rem; }
+.my-cars article { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 1rem; border: 1px solid #dce3e5; background: white; }
+.my-cars h3, .my-cars p { margin: 0; }
+.my-cars p { margin-top: .4rem; color: #526a7b; font-size: .9rem; }
+.my-cars button { min-height: 2.8rem; padding: .5rem .8rem; border: 1px solid #0c4c7c; color: #0c4c7c; background: white; font-weight: 700; white-space: nowrap; }
 .market-form-panel { max-width: 48rem; padding: 1.5rem; border: 1px solid #dce3e5; background: white; }
 .market-form-panel > p { color: #526a7b; }
 .market-form { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
 .market-form label, .message-form label, .contact-panel label { display: grid; gap: .4rem; color: #344d60; font-size: .9rem; font-weight: 700; }
 .market-form label.wide { grid-column: 1 / -1; }
-.market-form input, .market-form textarea, .message-form textarea, .contact-panel textarea { width: 100%; min-height: 3rem; padding: .7rem; border: 1px solid #8296a5; color: #122d43; background: white; font: inherit; font-size: 1rem; }
+.market-form input, .market-form select, .market-form textarea, .message-form textarea, .contact-panel textarea { width: 100%; min-height: 3rem; padding: .7rem; border: 1px solid #8296a5; color: #122d43; background: white; font: inherit; font-size: 1rem; }
+.market-form input[type=file] { padding: .65rem; }
+.market-form .field-help { color: #526a7b; font-size: .8rem; font-weight: 400; }
 .market-form button, .message-form button, .contact-panel button[type=submit] { min-height: 3rem; padding: .6rem 1rem; border: 0; color: white; background: #0c4c7c; font-weight: 700; }
+.market-form button.secondary { border: 1px solid #0c4c7c; color: #0c4c7c; background: white; }
 .inbox { display: grid; grid-template-columns: minmax(12rem, 18rem) 1fr; min-height: 25rem; border: 1px solid #dce3e5; background: white; }
 .inbox-list { border-right: 1px solid #dce3e5; }
 .inbox-list button { display: grid; gap: .3rem; width: 100%; padding: 1rem; border: 0; border-bottom: 1px solid #dce3e5; color: #122d43; background: white; text-align: left; }
@@ -126,9 +135,25 @@ dialog::backdrop { background: rgb(10 28 42 / 75%); overflow: hidden; overscroll
 .contact-panel .dialog-top { margin-inline: -1.3rem; }
 .contact-panel h2 { margin: 0; font-size: 1.2rem; }
 .contact-panel > p { margin: 0; color: #526a7b; }
+.prediction-page { padding-block: 3rem 5rem; }
+.prediction-page h1 { margin-bottom: .7rem; font-size: clamp(2rem, 2vw + 1rem, 3rem); letter-spacing: -.05em; }
+.prediction-intro { max-width: 47rem; color: #526a7b; line-height: 1.6; }
+.prediction-layout { display: grid; grid-template-columns: minmax(18rem, .85fr) minmax(22rem, 1.15fr); gap: 1rem; margin-top: 2rem; }
+.prediction-input, .prediction-result { padding: 1.5rem; border: 1px solid #dce3e5; background: white; }
+.prediction-input h2 { margin-bottom: 1rem; font-size: 1.4rem; }
+.prediction-input form { display: grid; gap: 1rem; }
+.prediction-input label { display: grid; gap: .4rem; color: #344d60; font-size: .9rem; font-weight: 700; }
+.prediction-input input, .prediction-input select { width: 100%; min-height: 3rem; padding: .6rem .8rem; border: 1px solid #8296a5; color: #122d43; background: white; font: inherit; font-size: 1rem; }
+.prediction-input button { min-height: 3rem; padding: .6rem 1rem; border: 0; color: white; background: #0c4c7c; font-weight: 700; }
+.prediction-result { display: flex; flex-direction: column; justify-content: center; background: #eaf3f8; }
+.prediction-result strong { font-size: clamp(2rem, 3.5vw, 3.5rem); font-variant-numeric: tabular-nums; letter-spacing: -.05em; }
+.prediction-result > p { color: #344d60; line-height: 1.5; }
+.prediction-result .prediction-caution { padding-top: 1rem; border-top: 1px solid #b8cbd7; font-size: .85rem; }
+.prediction-method { max-width: 74rem; margin-top: 1rem; color: #526a7b; font-size: .84rem; line-height: 1.6; }
 footer { padding: 1.5rem; border-top: 1px solid #dce3e5; color: #657988; font-size: .78rem; text-align: center; }
 @media (max-width: 58rem) { .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } search form { grid-template-columns: repeat(2, minmax(0, 1fr)); } .detail { grid-template-columns: 1fr; } .detail-photo img { max-height: 45dvh; } }
 @media (max-width: 38rem) { .topbar { gap: 1.4rem; padding: .7rem 1rem; } .topbar nav { gap: .7rem; } .account span { display: none; } main { padding: 0 1rem; } .hero { grid-template-columns: 1fr; padding: 2.5rem 0; } .metrics { grid-template-columns: 1fr; } .metrics > div { min-height: auto; border-right: 0; border-bottom: 1px solid #dce3e5; } .metrics > div:last-child { border-bottom: 0; } .section-heading { align-items: start; flex-direction: column; gap: .5rem; } .section-heading > p { text-align: left; } search form, .grid { grid-template-columns: 1fr; } .detail-body { padding: 1rem; } }
 @media (max-width: 48rem) { .marketplace-head { align-items: start; flex-direction: column; } .inbox { grid-template-columns: 1fr; } .inbox-list { display: flex; overflow-x: auto; border-right: 0; border-bottom: 1px solid #dce3e5; } .inbox-list button { min-width: 13rem; } }
+@media (max-width: 48rem) { .prediction-layout { grid-template-columns: 1fr; } }
 @media (max-width: 38rem) { .market-form { grid-template-columns: 1fr; } .market-form label.wide { grid-column: auto; } .marketplace { padding-block: 2rem 3rem; } .topbar { flex-wrap: wrap; gap: .5rem; } .topbar nav { order: 3; width: 100%; } }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }

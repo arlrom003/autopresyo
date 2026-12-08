@@ -1,6 +1,6 @@
 # React frontend starter
 
-The React/TypeScript app consumes the FastAPI endpoints. It has a market-data dashboard with reviewed photos and Filipino tag filters, plus a separate Buy & sell area. Supabase email/password accounts choose buyer or seller; sellers post cars, buyers contact a seller, and both read/reply in a private inbox. The 51 research listings are separate from seller-owned listings because their posters have not joined Auto Presyo.
+The React/TypeScript app consumes the FastAPI endpoints. It has a market-data dashboard with reviewed photos and Filipino tag filters, a **Price estimate** screen using the trained academic model, and a separate Buy & sell area. Supabase email/password accounts choose buyer or seller; sellers post/edit cars with a photo, buyers contact a seller, and both read/reply in a private inbox. The 51 research listings are separate from seller-owned listings because their posters have not joined Auto Presyo.
 
 For a local development server, run `npm install` and `npm run dev` in this directory after the API is running. Vite proxies `/api` to `127.0.0.1:8000`. Copy the project URL and publishable key to `web/.env.local` as `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY`. For the combined stack use `docker compose up --build` from the project root and open `http://127.0.0.1:8080`. Compose passes the publishable values at build time. The account UI shows roles only after the backend verifies the access token.
 

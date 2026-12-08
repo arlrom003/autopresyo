@@ -2,7 +2,7 @@
 
 Version 0.2 | Logical full PostgreSQL model; starter public-listing schema in server/schema.sql | 2026-12-08
 
-The implemented schema contains `dataset_versions`, flattened `vehicle_listings`, `user_roles`, plus `marketplace_profiles`, `marketplace_listings`, `marketplace_conversations`, and `marketplace_messages` keyed by Supabase Auth UUID. The larger table list below is the intended analytical model and has not been migrated.
+The implemented schema contains `dataset_versions`, flattened `vehicle_listings`, `user_roles`, plus `marketplace_profiles`, `marketplace_listings` (including a current `photo_file` reference), `marketplace_conversations`, and `marketplace_messages` keyed by Supabase Auth UUID. Seller photo bytes live outside PostgreSQL in a local directory or Docker volume. The larger table list below is the intended analytical model and has not been migrated.
 
 ## Conventions
 

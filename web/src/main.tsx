@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { createRoot } from 'react-dom/client';
 import { authorizedJson, supabase, type Identity } from './auth';
 import Marketplace from './marketplace';
+import Prediction from './prediction';
 import './styles.css';
 
 type Photo = { url: string; alt: string };
@@ -45,7 +46,7 @@ function App() {
   const [authError, setAuthError] = useState('');
   const [authBusy, setAuthBusy] = useState(false);
   const [identity, setIdentity] = useState<Identity | null>(null);
-  const [view, setView] = useState<'dashboard' | 'marketplace'>('dashboard');
+  const [view, setView] = useState<'dashboard' | 'marketplace' | 'prediction'>('dashboard');
   const [accountType, setAccountType] = useState<'buyer' | 'seller'>('buyer');
   const [displayName, setDisplayName] = useState('');
   const dialog = useRef<HTMLDialogElement>(null);
@@ -170,8 +171,8 @@ function App() {
   const makes = [...new Set(catalog.map((car) => car.make))];
   return <>
     <a className="skip" href="#listings">Skip to listings</a>
-    <header className="topbar"><a className="brand" href="#top" onClick={() => setView('dashboard')}>auto<span>presyo</span></a><nav aria-label="Main navigation"><button type="button" aria-current={view === 'dashboard' ? 'page' : undefined} onClick={() => setView('dashboard')}>Market data</button><button type="button" aria-current={view === 'marketplace' ? 'page' : undefined} onClick={() => setView('marketplace')}>Buy & sell</button></nav><div className="account">{identity ? <><span>{identity.email} · {identity.profile?.role || 'Choose account type'}</span><button type="button" onClick={() => void supabase?.auth.signOut()}>Sign out</button></> : <button type="button" onClick={() => { setAuthMode('sign-in'); setAuthError(''); authDialog.current?.showModal(); }}>Sign in</button>}</div></header>
-    {view === 'marketplace' ? <Marketplace identity={identity} onSignIn={() => { setAuthMode('sign-in'); setAuthError(''); authDialog.current?.showModal(); }} /> :
+    <header className="topbar"><a className="brand" href="#top" onClick={() => setView('dashboard')}>auto<span>presyo</span></a><nav aria-label="Main navigation"><button type="button" aria-current={view === 'dashboard' ? 'page' : undefined} onClick={() => setView('dashboard')}>Market data</button><button type="button" aria-current={view === 'prediction' ? 'page' : undefined} onClick={() => setView('prediction')}>Price estimate</button><button type="button" aria-current={view === 'marketplace' ? 'page' : undefined} onClick={() => setView('marketplace')}>Buy & sell</button></nav><div className="account">{identity ? <><span>{identity.email} · {identity.profile?.role || 'Choose account type'}</span><button type="button" onClick={() => void supabase?.auth.signOut()}>Sign out</button></> : <button type="button" onClick={() => { setAuthMode('sign-in'); setAuthError(''); authDialog.current?.showModal(); }}>Sign in</button>}</div></header>
+    {view === 'marketplace' ? <Marketplace identity={identity} onSignIn={() => { setAuthMode('sign-in'); setAuthError(''); authDialog.current?.showModal(); }} /> : view === 'prediction' ? <Prediction /> :
     <main id="top">
       <section className="hero" id="overview"><div><p className="eyebrow">PHILIPPINE ASKING-PRICE DASHBOARD</p><h1>Know the asking price.<br /><em>See the listing.</em></h1><p>Reviewed Philippine listings show source links and seller-reported details when the local research dataset is installed.</p></div><aside><strong>Academic dataset</strong><span>{stats?.dataset_version ? `${stats.listing_count} matching asking-price records in a small local snapshot; not completed sales.` : 'The private research dataset is not included in the public repository. Seller-owned cars remain available under Buy & sell.'}</span></aside></section>
       <section className="metrics" aria-label="Asking-price summary"><div><span>Matching listings</span><strong>{stats?.listing_count ?? '—'}</strong></div><div><span>Median asking price</span><strong>{stats && !stats.suppressed && stats.median_centavos !== null ? money(stats.median_centavos) : '—'}</strong></div><div><span>Observed price span</span><strong>{stats && !stats.suppressed && stats.min_centavos !== null && stats.max_centavos !== null ? `${money(stats.min_centavos)} – ${money(stats.max_centavos)}` : '—'}</strong></div></section>

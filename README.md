@@ -12,6 +12,8 @@ The public repository contains **no Facebook listing export or saved listing pho
 
 Local screenshots containing seller listing photos are also excluded from Git.
 
-Seller-owned listings and in-site messages live in PostgreSQL. The 51 research listings cannot receive in-site messages because their sellers have no verified Auto Presyo account. Seller photo upload is not yet implemented.
+Seller-owned listings and in-site messages live in PostgreSQL. Sellers can upload one JPEG, PNG, or WebP photo (up to 5 MB), edit details, replace the photo, and withdraw a listing. The 51 research listings cannot receive in-site messages because their sellers have no verified Auto Presyo account.
+
+**Price estimate** in the React app uses the same trained academic model as `dashboard/`. It supports only seven observed vehicle families and their year ranges. It is an asking-price experiment with no separate final holdout or calibrated interval.
 
 See [handoff.md](handoff.md) for the current status, [server/README.md](server/README.md) for API checks, and [web/README.md](web/README.md) for frontend development.

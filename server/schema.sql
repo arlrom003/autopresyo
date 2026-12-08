@@ -27,9 +27,11 @@ CREATE TABLE IF NOT EXISTS marketplace_listings (
   asking_price_centavos bigint NOT NULL CHECK (asking_price_centavos > 0),
   location text NOT NULL,
   description text NOT NULL,
+  photo_file text,
   status text NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'withdrawn')),
   created_at timestamptz NOT NULL DEFAULT now()
 );
+ALTER TABLE marketplace_listings ADD COLUMN IF NOT EXISTS photo_file text;
 CREATE INDEX IF NOT EXISTS marketplace_listings_recent ON marketplace_listings (created_at DESC) WHERE status = 'active';
 
 CREATE TABLE IF NOT EXISTS marketplace_conversations (

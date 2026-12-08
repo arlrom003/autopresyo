@@ -4,7 +4,7 @@ Version 0.2 | Proposal-aligned journeys | 2026-12-08
 
 ## Implemented local marketplace journey
 
-In the current React app, a visitor opens **Buy & sell** → signs up with a buyer or seller account type → confirms email if Supabase requires it → signs in. A seller posts a car with price, location and description. A buyer chooses **Contact seller** on that seller-owned listing, sends a message, and both participants read/reply in **Messages**. A third account cannot open the thread. The 51 research listings in Market data remain separate because their posters have no verified Auto Presyo account. Seller photo upload is not yet available.
+In the current React app, a visitor opens **Buy & sell** → signs up with a buyer or seller account type → confirms email if Supabase requires it → signs in. A seller posts a car with a photo, price, location and description; **My cars** permits editing, photo replacement and withdrawal. A buyer chooses **Contact seller** on an active seller-owned listing, sends a message, and both participants read/reply in **Messages**. A third account cannot open the thread. The 51 research listings in Market data remain separate because their posters have no verified Auto Presyo account. The **Price estimate** screen presents the trained academic model with its validation error and limits.
 
 ## Routes
 

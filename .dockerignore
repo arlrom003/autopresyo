@@ -4,6 +4,7 @@ web/.env.local
 .tools
 tmp
 docs/screenshots/.brave-profile
+data/marketplace-uploads
 web/node_modules
 web/dist
 **/__pycache__

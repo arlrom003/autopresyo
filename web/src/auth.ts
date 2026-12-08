@@ -10,9 +10,12 @@ export type Identity = { id: string; email: string; roles: string[]; profile: Pr
 export async function authorizedJson<T>(path: string, init: RequestInit = {}): Promise<T> {
   const { data } = await supabase!.auth.getSession();
   if (!data.session) throw new Error('Sign in to continue.');
+  const headers = new Headers(init.headers);
+  if (!(init.body instanceof FormData)) headers.set('Content-Type', 'application/json');
+  headers.set('Authorization', `Bearer ${data.session.access_token}`);
   const response = await fetch(path, {
     ...init,
-    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${data.session.access_token}`, ...init.headers },
+    headers,
   });
   if (!response.ok) {
     const body = await response.json().catch(() => null);

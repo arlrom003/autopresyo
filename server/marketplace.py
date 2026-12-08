@@ -1,8 +1,13 @@
 """Seller-owned listings and private buyer/seller conversations."""
 
+from io import BytesIO
+from pathlib import Path
+from typing import Literal
 from uuid import UUID, uuid4
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile
+from fastapi.responses import FileResponse
+from PIL import Image, ImageOps, UnidentifiedImageError
 from pydantic import BaseModel, Field, ValidationInfo, field_validator
 
 from server.auth import current_user
@@ -10,6 +15,9 @@ from server.db import connect
 
 
 router = APIRouter(prefix="/api/v1")
+MEDIA_DIR = Path(__file__).resolve().parents[1] / "data/marketplace-uploads"
+MAX_UPLOAD_BYTES = 5 * 1024 * 1024
+Image.MAX_IMAGE_PIXELS = 20_000_000
 
 
 class ProfileIn(BaseModel):
@@ -51,6 +59,10 @@ class MessageIn(BaseModel):
         if not value:
             raise ValueError("Write a message")
         return value
+
+
+class ListingEditIn(ListingIn):
+    status: Literal["active", "withdrawn"]
 
 
 def require_role(connection, user_id: UUID, role: str):
@@ -100,7 +112,8 @@ def marketplace_listings(limit: int = Query(24, ge=1, le=50)):
     with connect() as connection:
         rows = connection.execute(
             """SELECT l.id, l.make, l.model, l.year, l.asking_price_centavos,
-                      l.location, l.description, l.created_at, p.display_name AS seller_name
+                      l.location, l.description, l.created_at,
+                      l.photo_file IS NOT NULL AS has_photo, p.display_name AS seller_name
                FROM marketplace_listings l JOIN marketplace_profiles p ON p.user_id = l.seller_id
                WHERE l.status = 'active' ORDER BY l.created_at DESC, l.id DESC LIMIT %s""",
             (limit,),
@@ -116,7 +129,8 @@ def create_listing(payload: ListingIn, user_id: UUID = Depends(current_user)):
             """INSERT INTO marketplace_listings
                  (id, seller_id, make, model, year, asking_price_centavos, location, description)
                VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
-               RETURNING id, make, model, year, asking_price_centavos, location, description, created_at""",
+               RETURNING id, make, model, year, asking_price_centavos, location, description, created_at,
+                         false AS has_photo""",
             (uuid4(), user_id, payload.make.strip(), payload.model.strip(), payload.year,
              payload.asking_price_centavos, payload.location.strip(), payload.description.strip()),
         ).fetchone()
@@ -128,10 +142,94 @@ def my_listings(user_id: UUID = Depends(current_user)):
     with connect() as connection:
         require_role(connection, user_id, "seller")
         rows = connection.execute(
-            "SELECT id, make, model, year, asking_price_centavos, location, status, created_at "
+            "SELECT id, make, model, year, asking_price_centavos, location, description, status, "
+            "photo_file IS NOT NULL AS has_photo, created_at "
             "FROM marketplace_listings WHERE seller_id = %s ORDER BY created_at DESC", (user_id,)
         ).fetchall()
     return {"data": rows}
+
+
+@router.put("/marketplace/listings/{listing_id}")
+def edit_listing(listing_id: UUID, payload: ListingEditIn, user_id: UUID = Depends(current_user)):
+    with connect() as connection:
+        require_role(connection, user_id, "seller")
+        row = connection.execute(
+            """UPDATE marketplace_listings
+               SET make = %s, model = %s, year = %s, asking_price_centavos = %s,
+                   location = %s, description = %s, status = %s
+               WHERE id = %s AND seller_id = %s
+               RETURNING id, make, model, year, asking_price_centavos, location,
+                         description, status, photo_file IS NOT NULL AS has_photo""",
+            (payload.make, payload.model, payload.year, payload.asking_price_centavos,
+             payload.location, payload.description, payload.status, listing_id, user_id),
+        ).fetchone()
+    if not row:
+        raise HTTPException(404, "Listing not found")
+    return {"data": row}
+
+
+@router.post("/marketplace/listings/{listing_id}/photo")
+def upload_listing_photo(listing_id: UUID, photo: UploadFile = File(...), user_id: UUID = Depends(current_user)):
+    with connect() as connection:
+        require_role(connection, user_id, "seller")
+        listing = connection.execute(
+            "SELECT photo_file FROM marketplace_listings WHERE id = %s AND seller_id = %s",
+            (listing_id, user_id),
+        ).fetchone()
+    if not listing:
+        raise HTTPException(404, "Listing not found")
+    raw = photo.file.read(MAX_UPLOAD_BYTES + 1)
+    if len(raw) > MAX_UPLOAD_BYTES:
+        raise HTTPException(413, "Photo must be at most 5 MB")
+    try:
+        with Image.open(BytesIO(raw)) as source:
+            if source.format not in ("JPEG", "PNG", "WEBP"):
+                raise ValueError("Unsupported image format")
+            if source.width * source.height > 20_000_000:
+                raise ValueError("Image dimensions are too large")
+            source.load()
+            image = ImageOps.exif_transpose(source).convert("RGB")
+            image.thumbnail((1800, 1800))
+            output = BytesIO()
+            image.save(output, format="JPEG", quality=85, optimize=True)
+    except (UnidentifiedImageError, Image.DecompressionBombError, OSError, ValueError):
+        raise HTTPException(422, "Choose a valid JPEG, PNG, or WebP photo")
+    MEDIA_DIR.mkdir(parents=True, exist_ok=True)
+    filename = f"{listing_id}-{uuid4().hex}.jpg"
+    path = MEDIA_DIR / filename
+    path.write_bytes(output.getvalue())
+    try:
+        with connect() as connection:
+            row = connection.execute(
+                """UPDATE marketplace_listings SET photo_file = %s
+                   WHERE id = %s AND seller_id = %s RETURNING id""",
+                (filename, listing_id, user_id),
+            ).fetchone()
+            if not row:
+                raise HTTPException(404, "Listing not found")
+    except Exception:
+        path.unlink(missing_ok=True)
+        raise
+    if listing["photo_file"]:
+        old = (MEDIA_DIR / listing["photo_file"]).resolve()
+        if old.is_relative_to(MEDIA_DIR.resolve()):
+            old.unlink(missing_ok=True)
+    return {"data": {"photo_url": f"/api/v1/marketplace/listings/{listing_id}/photo"}}
+
+
+@router.get("/marketplace/listings/{listing_id}/photo")
+def listing_photo(listing_id: UUID):
+    with connect() as connection:
+        row = connection.execute(
+            "SELECT photo_file FROM marketplace_listings WHERE id = %s AND status = 'active'",
+            (listing_id,),
+        ).fetchone()
+    if not row or not row["photo_file"]:
+        raise HTTPException(404, "Photo unavailable")
+    path = (MEDIA_DIR / row["photo_file"]).resolve()
+    if not path.is_relative_to(MEDIA_DIR.resolve()) or not path.is_file():
+        raise HTTPException(404, "Photo unavailable")
+    return FileResponse(path, media_type="image/jpeg", headers={"Cache-Control": "no-store"})
 
 
 @router.post("/marketplace/listings/{listing_id}/contact", status_code=201)

@@ -69,6 +69,6 @@ The MAE, median error, baseline, and per-family values are stored in [`dashboard
 | 8 December 2026 | The current 63-record source snapshot, 51-record export, matched local photos, and v3 trained model are recorded. The local dashboard includes browsing, filters, price summaries, prediction, and an in-app car detail view. |
 | Future milestones | No committed dates or completed production-stack milestones are evidenced in the repository. Leave dates blank or label them planned. |
 
-**Screenshots:** Three verified React captures exist on the original laptop: `01-react-dashboard.png`, `02-react-fortuner-detail.png`, and `03-react-marketplace.png`. They are omitted from the public repository because the first two show seller listing photos with unverified reuse rights. They show the new implementation slice, not the static predictor. The proposed report's 12 plates still need a deliberate mapping to actual UI states.
+**Screenshots:** Four verified React captures exist on the original laptop: `01-react-dashboard.png`, `02-react-fortuner-detail.png`, `03-react-marketplace.png`, and `04-react-prediction.png`. They are omitted from the public repository because the first two show seller listing photos with unverified reuse rights. The proposed report's 12 plates still need a deliberate mapping to actual UI states.
 
 To run the demo for capture: from the project root execute `python -m http.server 8765`, then open [the local dashboard](http://127.0.0.1:8765/dashboard/). The dashboard README gives the same command.

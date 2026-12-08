@@ -13,3 +13,4 @@ data/facebook/*
 !data/facebook/tag-candidates.json
 docs/screenshots/
 tmp/
+data/marketplace-uploads/

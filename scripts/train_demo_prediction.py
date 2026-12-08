@@ -13,6 +13,7 @@ ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / "data" / "facebook"
 SOURCE = DATA / "listings-demo.json"
 OUT = ROOT / "dashboard" / "model.json"
+WEB_OUT = ROOT / "web" / "public" / "prediction-model.json"
 ALPHA = 1.0
 REFERENCE_YEAR = 2018
 
@@ -97,7 +98,10 @@ def main():
         "supported_inputs": "Only listed families and their observed year ranges. Trim, mileage, location, and seller claims are not used.",
         "limitations": "Small convenience sample; repeated seller vehicles may remain unidentified. No calibrated interval, sale-price target, or production approval."
     }
-    OUT.write_text(json.dumps(artifact, indent=2) + "\n", encoding="utf-8")
+    encoded = json.dumps(artifact, indent=2) + "\n"
+    OUT.write_text(encoded, encoding="utf-8")
+    WEB_OUT.parent.mkdir(parents=True, exist_ok=True)
+    WEB_OUT.write_text(encoded, encoding="utf-8")
     print(json.dumps({"families": family_support, "validation": artifact["validation"]}, indent=2))
 
 

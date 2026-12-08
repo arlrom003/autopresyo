@@ -2,13 +2,16 @@
 
 import os
 import unittest
+from io import BytesIO
 from uuid import uuid4
 
 from fastapi.testclient import TestClient
+from PIL import Image
 
 from server.auth import current_user
 from server.db import connect, migrate
 from server.main import app
+from server.marketplace import MEDIA_DIR
 
 
 @unittest.skipUnless(os.environ.get("DATABASE_URL"), "Local PostgreSQL is not configured")
@@ -32,10 +35,25 @@ class MarketplaceFlowTests(unittest.TestCase):
             self.assertEqual(response.status_code, 201, response.text)
             listing_id = response.json()["data"]["id"]
             self.assertIn(listing_id, [row["id"] for row in client.get("/api/v1/marketplace/listings").json()["data"]])
+            self.assertEqual(client.post(f"/api/v1/marketplace/listings/{listing_id}/photo",
+                                         files={"photo": ("bad.txt", b"not an image", "image/png")}).status_code, 422)
+            picture = BytesIO()
+            Image.new("RGB", (32, 24), "#154b72").save(picture, format="PNG")
+            response = client.post(f"/api/v1/marketplace/listings/{listing_id}/photo",
+                                   files={"photo": ("car.png", picture.getvalue(), "image/png")})
+            self.assertEqual(response.status_code, 200, response.text)
+            self.assertEqual(client.get(f"/api/v1/marketplace/listings/{listing_id}/photo").headers["content-type"], "image/jpeg")
+            visible = next(row for row in client.get("/api/v1/marketplace/listings").json()["data"] if row["id"] == listing_id)
+            self.assertTrue(visible["has_photo"])
+            changed = {**listing_payload, "description": "Updated test car description with verified ownership.", "status": "active"}
+            self.assertEqual(client.put(f"/api/v1/marketplace/listings/{listing_id}", json=changed).status_code, 200)
 
             active[0] = buyer
             self.assertEqual(client.post("/api/v1/me/profile", json={"role": "buyer", "display_name": "Test Buyer"}).status_code, 201)
             self.assertEqual(client.post("/api/v1/marketplace/listings", json=listing_payload).status_code, 403)
+            self.assertEqual(client.put(f"/api/v1/marketplace/listings/{listing_id}", json=changed).status_code, 403)
+            self.assertEqual(client.post(f"/api/v1/marketplace/listings/{listing_id}/photo",
+                                         files={"photo": ("car.png", picture.getvalue(), "image/png")}).status_code, 403)
             response = client.post(f"/api/v1/marketplace/listings/{listing_id}/contact", json={"body": "Is it available?"})
             self.assertEqual(response.status_code, 201, response.text)
             conversation_id = response.json()["data"]["conversation_id"]
@@ -47,7 +65,12 @@ class MarketplaceFlowTests(unittest.TestCase):
 
             active[0] = seller
             self.assertEqual(client.post(f"/api/v1/me/conversations/{conversation_id}/messages", json={"body": "Yes, still available."}).status_code, 201)
+            self.assertEqual(client.put(f"/api/v1/marketplace/listings/{listing_id}",
+                                        json={**changed, "status": "withdrawn"}).status_code, 200)
+            self.assertEqual(client.get(f"/api/v1/marketplace/listings/{listing_id}/photo").status_code, 404)
             active[0] = buyer
+            self.assertEqual(client.post(f"/api/v1/marketplace/listings/{listing_id}/contact",
+                                         json={"body": "Another inquiry"}).status_code, 404)
             bodies = [row["body"] for row in client.get(f"/api/v1/me/conversations/{conversation_id}/messages").json()["data"]["messages"]]
             self.assertEqual(bodies, ["Is it available?", "Yes, still available."])
         finally:
@@ -57,6 +80,9 @@ class MarketplaceFlowTests(unittest.TestCase):
                     connection.execute("DELETE FROM marketplace_messages WHERE conversation_id = %s", (conversation_id,))
                     connection.execute("DELETE FROM marketplace_conversations WHERE id = %s", (conversation_id,))
                 if listing_id:
+                    photo = connection.execute("SELECT photo_file FROM marketplace_listings WHERE id = %s", (listing_id,)).fetchone()
+                    if photo and photo["photo_file"]:
+                        (MEDIA_DIR / photo["photo_file"]).unlink(missing_ok=True)
                     connection.execute("DELETE FROM marketplace_listings WHERE id = %s", (listing_id,))
                 connection.execute("DELETE FROM marketplace_profiles WHERE user_id IN (%s, %s)", (seller, buyer))
 
