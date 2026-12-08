@@ -8,6 +8,8 @@ Used Car Price and Market Analysis Dashboard with Predictive Price Estimation fo
 
 The supplied 14-page academic proposal is the functional basis. Carwow informs browsing clarity; Filipino tags add local context. This version supersedes the marketplace-only baseline. [Alignment review](proposal-alignment-review.md) preserves the earlier findings.
 
+The implemented local marketplace now supports Supabase buyer/seller profiles, private messaging, seller-owned listings with Filipino seller claims, mileage, transmission and fuel type, buyer filters, and up to five photos per car. The local single-photo listing remains readable; its new vehicle details are unknown until the seller edits it. This working slice is still smaller than the proposal's full analytical and admin system.
+
 ## Documents
 
 | Document | Purpose |

@@ -100,6 +100,9 @@ dialog::backdrop { background: rgb(10 28 42 / 75%); overflow: hidden; overscroll
 .market-empty { padding: 2rem; border: 1px solid #dce3e5; background: white; color: #526a7b; }
 .market-card .card-body p { overflow-wrap: anywhere; }
 .market-photo { display: block; width: 100%; aspect-ratio: 16/10; object-fit: cover; background: #e5ebec; }
+.gallery-controls { display: flex; align-items: center; justify-content: space-between; min-height: 2.75rem; border-bottom: 1px solid #dce3e5; color: #344d60; font-size: .8rem; font-weight: 700; }
+.gallery-controls button { min-width: 3rem; min-height: 2.75rem; border: 0; color: #0c4c7c; background: white; font-size: 1.5rem; }
+.gallery-controls button:hover { background: #eaf3f8; }
 .my-cars { display: grid; gap: .7rem; max-width: 50rem; }
 .my-cars article { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 1rem; border: 1px solid #dce3e5; background: white; }
 .my-cars h3, .my-cars p { margin: 0; }
@@ -119,8 +122,11 @@ dialog::backdrop { background: rgb(10 28 42 / 75%); overflow: hidden; overscroll
 .seller-tag-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .35rem 1rem; }
 .market-form .seller-tag-options label { display: flex; align-items: center; gap: .6rem; min-height: 2.75rem; font-weight: 500; cursor: pointer; }
 .market-form .seller-tag-options input { width: 1.15rem; min-height: 1.15rem; height: 1.15rem; margin: 0; padding: 0; accent-color: #0c4c7c; flex: none; }
-.market-filter { display: grid; gap: .35rem; width: min(19rem, 100%); margin: 1rem 0; color: #344d60; font-size: .85rem; font-weight: 700; }
-.market-filter select { min-height: 2.75rem; padding: .5rem; border: 1px solid #8296a5; color: #122d43; background: white; font: inherit; }
+.market-filters { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)) auto auto; align-items: end; gap: .7rem; margin: 1rem 0 1.3rem; }
+.market-filters label { display: grid; gap: .35rem; min-width: 0; color: #344d60; font-size: .8rem; font-weight: 700; }
+.market-filters select, .market-filters input { width: 100%; min-height: 2.75rem; padding: .5rem; border: 1px solid #8296a5; color: #122d43; background: white; font: inherit; font-size: .9rem; }
+.market-filters button { min-height: 2.75rem; padding: .5rem .7rem; border: 0; color: white; background: #0c4c7c; font-weight: 700; white-space: nowrap; }
+.market-filters button.secondary { border: 1px solid #0c4c7c; color: #0c4c7c; background: white; }
 .seller-claims { margin: .8rem 0; }
 .seller-claims > span { color: #526a7b; font-size: .75rem; font-weight: 700; }
 .seller-claims ul { display: flex; flex-wrap: wrap; gap: .35rem; margin: .4rem 0 0; padding: 0; list-style: none; }
@@ -164,8 +170,9 @@ dialog::backdrop { background: rgb(10 28 42 / 75%); overflow: hidden; overscroll
 .prediction-method { max-width: 74rem; margin-top: 1rem; color: #526a7b; font-size: .84rem; line-height: 1.6; }
 footer { padding: 1.5rem; border-top: 1px solid #dce3e5; color: #657988; font-size: .78rem; text-align: center; }
 @media (max-width: 58rem) { .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } search form { grid-template-columns: repeat(2, minmax(0, 1fr)); } .detail { grid-template-columns: 1fr; } .detail-photo img { max-height: 45dvh; } }
+@media (max-width: 58rem) { .market-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 38rem) { .topbar { gap: 1.4rem; padding: .7rem 1rem; } .topbar nav { gap: .7rem; } .account span { display: none; } main { padding: 0 1rem; } .hero { grid-template-columns: 1fr; padding: 2.5rem 0; } .metrics { grid-template-columns: 1fr; } .metrics > div { min-height: auto; border-right: 0; border-bottom: 1px solid #dce3e5; } .metrics > div:last-child { border-bottom: 0; } .section-heading { align-items: start; flex-direction: column; gap: .5rem; } .section-heading > p { text-align: left; } search form, .grid { grid-template-columns: 1fr; } .detail-body { padding: 1rem; } }
 @media (max-width: 48rem) { .marketplace-head { align-items: start; flex-direction: column; } .inbox { grid-template-columns: 1fr; } .inbox-list { display: flex; overflow-x: auto; border-right: 0; border-bottom: 1px solid #dce3e5; } .inbox-list button { min-width: 13rem; } }
 @media (max-width: 48rem) { .prediction-layout { grid-template-columns: 1fr; } }
-@media (max-width: 38rem) { .market-form, .seller-tag-options { grid-template-columns: 1fr; } .market-form label.wide { grid-column: auto; } .marketplace { padding-block: 2rem 3rem; } .topbar { flex-wrap: wrap; gap: .5rem; } .topbar nav { order: 3; width: 100%; } }
+@media (max-width: 38rem) { .market-form, .seller-tag-options, .market-filters { grid-template-columns: 1fr; } .market-form label.wide { grid-column: auto; } .marketplace { padding-block: 2rem 3rem; } .topbar { flex-wrap: wrap; gap: .5rem; } .topbar nav { order: 3; width: 100%; } }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }

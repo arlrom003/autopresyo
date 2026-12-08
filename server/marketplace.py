@@ -18,6 +18,7 @@ from server.db import connect
 router = APIRouter(prefix="/api/v1")
 MEDIA_DIR = Path(__file__).resolve().parents[1] / "data/marketplace-uploads"
 MAX_UPLOAD_BYTES = 5 * 1024 * 1024
+MAX_PHOTOS = 5
 Image.MAX_IMAGE_PIXELS = 20_000_000
 TAG_SOURCE = json.loads((Path(__file__).resolve().parents[1] / "data/facebook/tag-candidates.json").read_text(encoding="utf-8"))
 COMMON_TAG_IDS = (
@@ -46,6 +47,9 @@ class ListingIn(BaseModel):
     make: str = Field(min_length=2, max_length=80)
     model: str = Field(min_length=1, max_length=120)
     year: int = Field(ge=1900, le=2100)
+    mileage_km: int = Field(ge=0, le=1_000_000)
+    transmission: Literal["automatic", "manual", "cvt", "other"]
+    fuel_type: Literal["gasoline", "diesel", "hybrid", "electric", "other"]
     asking_price_centavos: int = Field(gt=0, le=100_000_000_000)
     location: str = Field(min_length=2, max_length=120)
     description: str = Field(min_length=10, max_length=2000)
@@ -131,18 +135,30 @@ def marketplace_tags():
 
 
 @router.get("/marketplace/listings")
-def marketplace_listings(limit: int = Query(24, ge=1, le=50), tag_id: str | None = None):
+def marketplace_listings(
+    limit: int = Query(24, ge=1, le=50), tag_id: str | None = None,
+    transmission: Literal["automatic", "manual", "cvt", "other"] | None = None,
+    fuel_type: Literal["gasoline", "diesel", "hybrid", "electric", "other"] | None = None,
+    max_mileage_km: int | None = Query(None, ge=0, le=1_000_000),
+):
     if tag_id is not None and tag_id not in COMMON_TAG_IDS:
         raise HTTPException(422, "Unknown seller tag")
     with connect() as connection:
         rows = connection.execute(
-            """SELECT l.id, l.make, l.model, l.year, l.asking_price_centavos,
-                      l.location, l.description, l.tag_ids, l.created_at,
-                      l.photo_file IS NOT NULL AS has_photo, p.display_name AS seller_name
+            """SELECT l.id, l.make, l.model, l.year, l.mileage_km, l.transmission, l.fuel_type,
+                      l.asking_price_centavos, l.location, l.description, l.tag_ids, l.created_at,
+                      (l.photo_file IS NOT NULL OR jsonb_array_length(l.photo_files) > 0) AS has_photo,
+                      CASE WHEN jsonb_array_length(l.photo_files) > 0 THEN jsonb_array_length(l.photo_files)
+                           WHEN l.photo_file IS NOT NULL THEN 1 ELSE 0 END AS photo_count,
+                      p.display_name AS seller_name
                FROM marketplace_listings l JOIN marketplace_profiles p ON p.user_id = l.seller_id
                WHERE l.status = 'active' AND (%s::jsonb IS NULL OR l.tag_ids @> %s::jsonb)
+                 AND (%s::text IS NULL OR l.transmission = %s)
+                 AND (%s::text IS NULL OR l.fuel_type = %s)
+                 AND (%s::integer IS NULL OR l.mileage_km <= %s)
                ORDER BY l.created_at DESC, l.id DESC LIMIT %s""",
-            (json.dumps([tag_id]) if tag_id else None, json.dumps([tag_id]) if tag_id else None, limit),
+            (json.dumps([tag_id]) if tag_id else None, json.dumps([tag_id]) if tag_id else None,
+             transmission, transmission, fuel_type, fuel_type, max_mileage_km, max_mileage_km, limit),
         ).fetchall()
     return {"data": rows}
 
@@ -153,11 +169,14 @@ def create_listing(payload: ListingIn, user_id: UUID = Depends(current_user)):
         require_role(connection, user_id, "seller")
         row = connection.execute(
             """INSERT INTO marketplace_listings
-                 (id, seller_id, make, model, year, asking_price_centavos, location, description, tag_ids)
-               VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s::jsonb)
-               RETURNING id, make, model, year, asking_price_centavos, location, description, tag_ids, created_at,
-                         false AS has_photo""",
+                 (id, seller_id, make, model, year, mileage_km, transmission, fuel_type,
+                  asking_price_centavos, location, description, tag_ids)
+               VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s::jsonb)
+               RETURNING id, make, model, year, mileage_km, transmission, fuel_type,
+                         asking_price_centavos, location, description, tag_ids, created_at,
+                         false AS has_photo, 0 AS photo_count""",
             (uuid4(), user_id, payload.make.strip(), payload.model.strip(), payload.year,
+             payload.mileage_km, payload.transmission, payload.fuel_type,
              payload.asking_price_centavos, payload.location.strip(), payload.description.strip(), json.dumps(payload.tag_ids)),
         ).fetchone()
     return {"data": row}
@@ -168,8 +187,11 @@ def my_listings(user_id: UUID = Depends(current_user)):
     with connect() as connection:
         require_role(connection, user_id, "seller")
         rows = connection.execute(
-            "SELECT id, make, model, year, asking_price_centavos, location, description, tag_ids, status, "
-            "photo_file IS NOT NULL AS has_photo, created_at "
+            "SELECT id, make, model, year, mileage_km, transmission, fuel_type, asking_price_centavos, "
+            "location, description, tag_ids, status, "
+            "(photo_file IS NOT NULL OR jsonb_array_length(photo_files) > 0) AS has_photo, "
+            "CASE WHEN jsonb_array_length(photo_files) > 0 THEN jsonb_array_length(photo_files) "
+            "WHEN photo_file IS NOT NULL THEN 1 ELSE 0 END AS photo_count, created_at "
             "FROM marketplace_listings WHERE seller_id = %s ORDER BY created_at DESC", (user_id,)
         ).fetchall()
     return {"data": rows}
@@ -181,12 +203,15 @@ def edit_listing(listing_id: UUID, payload: ListingEditIn, user_id: UUID = Depen
         require_role(connection, user_id, "seller")
         row = connection.execute(
             """UPDATE marketplace_listings
-               SET make = %s, model = %s, year = %s, asking_price_centavos = %s,
+               SET make = %s, model = %s, year = %s, mileage_km = %s,
+                   transmission = %s, fuel_type = %s, asking_price_centavos = %s,
                    location = %s, description = %s, tag_ids = %s::jsonb, status = %s
                WHERE id = %s AND seller_id = %s
-               RETURNING id, make, model, year, asking_price_centavos, location,
-                         description, tag_ids, status, photo_file IS NOT NULL AS has_photo""",
-            (payload.make, payload.model, payload.year, payload.asking_price_centavos,
+               RETURNING id, make, model, year, mileage_km, transmission, fuel_type,
+                         asking_price_centavos, location, description, tag_ids, status,
+                         (photo_file IS NOT NULL OR jsonb_array_length(photo_files) > 0) AS has_photo""",
+            (payload.make, payload.model, payload.year, payload.mileage_km,
+             payload.transmission, payload.fuel_type, payload.asking_price_centavos,
              payload.location, payload.description, json.dumps(payload.tag_ids), payload.status, listing_id, user_id),
         ).fetchone()
     if not row:
@@ -196,63 +221,81 @@ def edit_listing(listing_id: UUID, payload: ListingEditIn, user_id: UUID = Depen
 
 @router.post("/marketplace/listings/{listing_id}/photo")
 def upload_listing_photo(listing_id: UUID, photo: UploadFile = File(...), user_id: UUID = Depends(current_user)):
+    return replace_listing_photos(listing_id, [photo], user_id)
+
+
+@router.post("/marketplace/listings/{listing_id}/photos")
+def upload_listing_photos(listing_id: UUID, photos: list[UploadFile] = File(...), user_id: UUID = Depends(current_user)):
+    return replace_listing_photos(listing_id, photos, user_id)
+
+
+def replace_listing_photos(listing_id: UUID, photos: list[UploadFile], user_id: UUID):
+    if not 1 <= len(photos) <= MAX_PHOTOS:
+        raise HTTPException(422, f"Choose 1 to {MAX_PHOTOS} photos")
     with connect() as connection:
         require_role(connection, user_id, "seller")
         listing = connection.execute(
-            "SELECT photo_file FROM marketplace_listings WHERE id = %s AND seller_id = %s",
+            "SELECT photo_file, photo_files FROM marketplace_listings WHERE id = %s AND seller_id = %s",
             (listing_id, user_id),
         ).fetchone()
     if not listing:
         raise HTTPException(404, "Listing not found")
-    raw = photo.file.read(MAX_UPLOAD_BYTES + 1)
-    if len(raw) > MAX_UPLOAD_BYTES:
-        raise HTTPException(413, "Photo must be at most 5 MB")
-    try:
-        with Image.open(BytesIO(raw)) as source:
-            if source.format not in ("JPEG", "PNG", "WEBP"):
-                raise ValueError("Unsupported image format")
-            if source.width * source.height > 20_000_000:
-                raise ValueError("Image dimensions are too large")
-            source.load()
-            image = ImageOps.exif_transpose(source).convert("RGB")
-            image.thumbnail((1800, 1800))
-            output = BytesIO()
-            image.save(output, format="JPEG", quality=85, optimize=True)
-    except (UnidentifiedImageError, Image.DecompressionBombError, OSError, ValueError):
-        raise HTTPException(422, "Choose a valid JPEG, PNG, or WebP photo")
+    prepared = []
+    for photo in photos:
+        raw = photo.file.read(MAX_UPLOAD_BYTES + 1)
+        if len(raw) > MAX_UPLOAD_BYTES:
+            raise HTTPException(413, "Each photo must be at most 5 MB")
+        try:
+            with Image.open(BytesIO(raw)) as source:
+                if source.format not in ("JPEG", "PNG", "WEBP"):
+                    raise ValueError("Unsupported image format")
+                if source.width * source.height > 20_000_000:
+                    raise ValueError("Image dimensions are too large")
+                source.load()
+                image = ImageOps.exif_transpose(source).convert("RGB")
+                image.thumbnail((1800, 1800))
+                output = BytesIO()
+                image.save(output, format="JPEG", quality=85, optimize=True)
+                prepared.append(output.getvalue())
+        except (UnidentifiedImageError, Image.DecompressionBombError, OSError, ValueError):
+            raise HTTPException(422, "Choose valid JPEG, PNG, or WebP photos")
     MEDIA_DIR.mkdir(parents=True, exist_ok=True)
-    filename = f"{listing_id}-{uuid4().hex}.jpg"
-    path = MEDIA_DIR / filename
-    path.write_bytes(output.getvalue())
+    filenames = [f"{listing_id}-{uuid4().hex}.jpg" for _ in prepared]
     try:
+        for filename, image_bytes in zip(filenames, prepared):
+            (MEDIA_DIR / filename).write_bytes(image_bytes)
         with connect() as connection:
             row = connection.execute(
-                """UPDATE marketplace_listings SET photo_file = %s
+                """UPDATE marketplace_listings SET photo_file = %s, photo_files = %s::jsonb
                    WHERE id = %s AND seller_id = %s RETURNING id""",
-                (filename, listing_id, user_id),
+                (filenames[0], json.dumps(filenames), listing_id, user_id),
             ).fetchone()
             if not row:
                 raise HTTPException(404, "Listing not found")
     except Exception:
-        path.unlink(missing_ok=True)
+        for filename in filenames:
+            (MEDIA_DIR / filename).unlink(missing_ok=True)
         raise
-    if listing["photo_file"]:
-        old = (MEDIA_DIR / listing["photo_file"]).resolve()
+    for filename in set(listing["photo_files"] + ([listing["photo_file"]] if listing["photo_file"] else [])):
+        old = (MEDIA_DIR / filename).resolve()
         if old.is_relative_to(MEDIA_DIR.resolve()):
             old.unlink(missing_ok=True)
-    return {"data": {"photo_url": f"/api/v1/marketplace/listings/{listing_id}/photo"}}
+    return {"data": {"photo_count": len(filenames), "photo_url": f"/api/v1/marketplace/listings/{listing_id}/photo"}}
 
 
 @router.get("/marketplace/listings/{listing_id}/photo")
-def listing_photo(listing_id: UUID):
+def listing_photo(listing_id: UUID, index: int = Query(0, ge=0, le=4)):
     with connect() as connection:
         row = connection.execute(
-            "SELECT photo_file FROM marketplace_listings WHERE id = %s AND status = 'active'",
+            "SELECT photo_file, photo_files FROM marketplace_listings WHERE id = %s AND status = 'active'",
             (listing_id,),
         ).fetchone()
-    if not row or not row["photo_file"]:
+    if not row:
         raise HTTPException(404, "Photo unavailable")
-    path = (MEDIA_DIR / row["photo_file"]).resolve()
+    files = row["photo_files"] or ([row["photo_file"]] if row["photo_file"] else [])
+    if index >= len(files):
+        raise HTTPException(404, "Photo unavailable")
+    path = (MEDIA_DIR / files[index]).resolve()
     if not path.is_relative_to(MEDIA_DIR.resolve()) or not path.is_file():
         raise HTTPException(404, "Photo unavailable")
     return FileResponse(path, media_type="image/jpeg", headers={"Cache-Control": "no-store"})

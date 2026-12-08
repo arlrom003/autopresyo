@@ -28,6 +28,7 @@ class MarketplaceFlowTests(unittest.TestCase):
             self.assertEqual(response.status_code, 201, response.text)
             listing_payload = {
                 "make": "Toyota", "model": "Vios", "year": 2019,
+                "mileage_km": 52000, "transmission": "automatic", "fuel_type": "gasoline",
                 "asking_price_centavos": 45000000, "location": "Pampanga",
                 "description": "Test car used for the private message integration check.",
                 "tag_ids": ["aircon_cold", "engine_no_blowby"],
@@ -39,6 +40,8 @@ class MarketplaceFlowTests(unittest.TestCase):
             listing_id = response.json()["data"]["id"]
             self.assertIn(listing_id, [row["id"] for row in client.get("/api/v1/marketplace/listings").json()["data"]])
             self.assertIn(listing_id, [row["id"] for row in client.get("/api/v1/marketplace/listings?tag_id=aircon_cold").json()["data"]])
+            self.assertIn(listing_id, [row["id"] for row in client.get("/api/v1/marketplace/listings?transmission=automatic&fuel_type=gasoline&max_mileage_km=60000").json()["data"]])
+            self.assertNotIn(listing_id, [row["id"] for row in client.get("/api/v1/marketplace/listings?max_mileage_km=50000").json()["data"]])
             self.assertNotIn(listing_id, [row["id"] for row in client.get("/api/v1/marketplace/listings?tag_id=oil_splatter_absent").json()["data"]])
             self.assertEqual(client.get("/api/v1/marketplace/listings?tag_id=unknown").status_code, 422)
             self.assertEqual(client.post(f"/api/v1/marketplace/listings/{listing_id}/photo",
@@ -49,8 +52,26 @@ class MarketplaceFlowTests(unittest.TestCase):
                                    files={"photo": ("car.png", picture.getvalue(), "image/png")})
             self.assertEqual(response.status_code, 200, response.text)
             self.assertEqual(client.get(f"/api/v1/marketplace/listings/{listing_id}/photo").headers["content-type"], "image/jpeg")
+            with connect() as connection:
+                connection.execute("UPDATE marketplace_listings SET photo_files = '[]'::jsonb WHERE id = %s", (listing_id,))
+            self.assertEqual(client.get(f"/api/v1/marketplace/listings/{listing_id}/photo").status_code, 200)
+            self.assertEqual(next(row for row in client.get("/api/v1/marketplace/listings").json()["data"] if row["id"] == listing_id)["photo_count"], 1)
+            second = BytesIO()
+            Image.new("RGB", (32, 24), "#c78b54").save(second, format="PNG")
+            response = client.post(f"/api/v1/marketplace/listings/{listing_id}/photos",
+                                   files=[("photos", ("front.png", picture.getvalue(), "image/png")),
+                                          ("photos", ("inside.png", second.getvalue(), "image/png"))])
+            self.assertEqual(response.status_code, 200, response.text)
+            self.assertEqual(response.json()["data"]["photo_count"], 2)
+            self.assertEqual(client.get(f"/api/v1/marketplace/listings/{listing_id}/photo?index=1").headers["content-type"], "image/jpeg")
+            self.assertEqual(client.get(f"/api/v1/marketplace/listings/{listing_id}/photo?index=2").status_code, 404)
+            self.assertEqual(client.post(f"/api/v1/marketplace/listings/{listing_id}/photos",
+                                         files=[("photos", ("bad.txt", b"bad", "image/png"))]).status_code, 422)
+            self.assertEqual(client.get(f"/api/v1/marketplace/listings/{listing_id}/photo?index=1").status_code, 200)
             visible = next(row for row in client.get("/api/v1/marketplace/listings").json()["data"] if row["id"] == listing_id)
             self.assertTrue(visible["has_photo"])
+            self.assertEqual(visible["photo_count"], 2)
+            self.assertEqual(visible["mileage_km"], 52000)
             self.assertEqual(visible["tag_ids"], listing_payload["tag_ids"])
             self.assertEqual(next(row for row in client.get("/api/v1/me/listings").json()["data"] if row["id"] == listing_id)["tag_ids"], listing_payload["tag_ids"])
             changed = {**listing_payload, "description": "Updated test car description with verified ownership.", "tag_ids": ["oil_splatter_absent"], "status": "active"}
@@ -89,9 +110,10 @@ class MarketplaceFlowTests(unittest.TestCase):
                     connection.execute("DELETE FROM marketplace_messages WHERE conversation_id = %s", (conversation_id,))
                     connection.execute("DELETE FROM marketplace_conversations WHERE id = %s", (conversation_id,))
                 if listing_id:
-                    photo = connection.execute("SELECT photo_file FROM marketplace_listings WHERE id = %s", (listing_id,)).fetchone()
-                    if photo and photo["photo_file"]:
-                        (MEDIA_DIR / photo["photo_file"]).unlink(missing_ok=True)
+                    photo = connection.execute("SELECT photo_file, photo_files FROM marketplace_listings WHERE id = %s", (listing_id,)).fetchone()
+                    if photo:
+                        for filename in set(photo["photo_files"] + ([photo["photo_file"]] if photo["photo_file"] else [])):
+                            (MEDIA_DIR / filename).unlink(missing_ok=True)
                     connection.execute("DELETE FROM marketplace_listings WHERE id = %s", (listing_id,))
                 connection.execute("DELETE FROM marketplace_profiles WHERE user_id IN (%s, %s)", (seller, buyer))
 

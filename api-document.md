@@ -12,6 +12,10 @@ Marketplace additions: `PUT /marketplace/listings/{id}` replaces seller-owned li
 
 Seller tags: `GET /marketplace/tags` returns the curated Filipino options, including the user-proposed “Walang talsik.” `POST /marketplace/listings` and `PUT /marketplace/listings/{id}` accept an optional `tag_ids` array of unique IDs from that list; invalid IDs return 422. Public and seller-owned listing responses include `tag_ids`. `GET /marketplace/listings?tag_id=aircon_cold` filters active listings by one seller claim. Tags describe what a seller reports, not an independent inspection.
 
+Marketplace vehicle details: new seller listings require `mileage_km` (integer, 0–1,000,000), `transmission` (`automatic`, `manual`, `cvt`, `other`), and `fuel_type` (`gasoline`, `diesel`, `hybrid`, `electric`, `other`). Older listings retain null values until edited. Public listing filters accept optional `transmission`, `fuel_type`, and `max_mileage_km` alongside `tag_id`; matching filters are combined with AND.
+
+Photo galleries: `POST /marketplace/listings/{id}/photos` accepts 1–5 multipart fields named `photos`, each a JPEG, PNG, or WebP of at most 5 MB. Uploading replaces the existing gallery; the first image is the cover. The older single `POST /marketplace/listings/{id}/photo` route still works and replaces the gallery with one image. Public and seller-owned listings include `photo_count`; `GET /marketplace/listings/{id}/photo?index=0` through `index=4` serves active listing photos. Existing single-photo listings remain readable as a one-image gallery.
+
 ## Conventions
 
 Base /api/v1; UTF-8 JSON; secure provider session cookies with CSRF/origin checks for mutations. Server enforces roles and active account status. Success envelope: {"data": ...}. Collections add meta(page,page_size,has_more), default 20/max 50; stable sort includes ID. ISO UTC timestamps; YYYY-MM-DD calendar dates; integer PHP centavos.
