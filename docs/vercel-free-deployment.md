@@ -25,7 +25,7 @@ The repository is configured as one Vercel project: Vite serves the React site a
 
 ## Data and limits
 
-The public repository intentionally excludes the private Facebook research export and its photos. A new online database starts with no research listings, so Market data shows its empty state. The fixed academic price model still loads, but its 51-record training snapshot is not automatically imported online. Local marketplace profiles, messages, and uploaded photos also stay local until deliberately migrated. New online seller photos are resized in the browser, then stored in PostgreSQL so Vercel's temporary filesystem does not lose them.
+The public repository intentionally excludes the private Facebook research export and its photos. The 51 reviewed records have been imported into Supabase, and the matching photos are in a private `research-photos` bucket. After applying [`server/research_photo_policy.sql`](../server/research_photo_policy.sql), signed-in users can view photos through one-hour signed URLs. Signed URLs can be shared during their lifetime. Local marketplace profiles, messages, and uploaded photos stay local until deliberately migrated. New online seller photos are resized in the browser, then stored in PostgreSQL so Vercel's temporary filesystem does not lose them.
 
 Vercel Hobby is free for personal, non-commercial use, including this academic demonstration. Supabase Free currently includes a 500 MB database and can pause after low activity. Five optimized photos per listing fit the Vercel Function's 4.5 MB request limit, but the database storage limit makes this setup suitable for a small demo, not a growing public marketplace. Review pricing and data/photo rights before broader use.
 

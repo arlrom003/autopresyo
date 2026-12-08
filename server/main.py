@@ -25,7 +25,7 @@ app = FastAPI(title="Auto Presyo API", version="0.1.0", lifespan=lifespan)
 app.include_router(marketplace_router)
 ROOT = Path(__file__).resolve().parents[1]
 TAG_LABELS = {item["id"]: item["label_fil"] for item in json.loads((ROOT / "data/facebook/tag-candidates.json").read_text(encoding="utf-8"))["candidates"]}
-PUBLIC_FIELDS = "id, make, model, year, asking_price_centavos, mileage_km, mileage_stated, transmission, fuel, location_stated, source_group, source_post_url, commerce_url, observed_on, claims, issues, tag_ids, quality_flags, price_evidence"
+PUBLIC_FIELDS = "id, make, model, year, asking_price_centavos, mileage_km, mileage_stated, transmission, fuel, location_stated, source_group, source_post_url, commerce_url, observed_on, claims, issues, tag_ids, quality_flags, price_evidence, local_photo_path"
 SORT = {
     "source_order": "id ASC",
     "newest": "year DESC, id ASC",
@@ -36,6 +36,8 @@ SORT = {
 
 
 def public_record(row):
+    local_photo_path = row.pop("local_photo_path", None)
+    row["photo_path"] = Path(local_photo_path).name if local_photo_path else None
     row["photos"] = ([{"url": f"/api/v1/vehicles/{row['id']}/photo", "alt": "Seller listing photo"}]
                      if os.environ.get("ALLOW_LOCAL_MEDIA") == "1" else [])
     return row
