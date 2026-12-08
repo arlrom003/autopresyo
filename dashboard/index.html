@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#102c46">
+    <meta name="description" content="Browse a real, local sample of Philippine used-car asking prices and seller-reported details.">
+    <title>Auto Presyo — Philippine used-car market</title>
+    <link rel="stylesheet" href="./styles.css?v=2">
+    <script src="./app.js?v=3" defer></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to listings</a>
+    <header class="topbar">
+      <a class="brand" href="#overview" aria-label="Auto Presyo home">
+        <span class="brand-mark" aria-hidden="true"><span></span><span></span><span></span></span>
+        <span class="brand-name">auto<span>presyo</span></span>
+      </a>
+      <nav class="primary-nav" aria-label="Main navigation">
+        <a class="nav-link active" href="#overview">Overview</a>
+        <a class="nav-link" href="#prediction">Prediction</a>
+        <a class="nav-link" href="#listings">Listings <span id="nav-count" class="nav-count">51</span></a>
+      </nav>
+      <div class="topbar-meta"><span class="live-dot"></span><span>Local demo</span><span class="meta-divider"></span><span>PH market</span></div>
+    </header>
+    <main id="main">
+      <section class="intro" id="overview" aria-labelledby="page-title">
+        <div class="intro-copy">
+          <p class="eyebrow"><span class="eyebrow-rule"></span> THE USED CAR PRICE DESK <span class="eyebrow-date">/ 08 DEC 2026</span></p>
+          <h1 id="page-title">A clearer view of<br><em>what cars are asking.</em></h1>
+          <p class="intro-deck">Real listings from Philippine buy-and-sell groups, brought into one place. Browse the asking prices, compare details, and see what sellers say about each car.</p>
+        </div>
+        <aside class="sample-note" aria-label="Dataset note">
+          <div class="sample-note-icon" aria-hidden="true">PH</div>
+          <div><strong>Real listings. Small sample.</strong><span>51 asking-price records from 2 public groups. Not sale prices or appraisals.</span></div>
+          <span class="sample-note-index">01—51</span>
+        </aside>
+      </section>
+      <section class="metrics" aria-label="Overall asking price summary" aria-live="polite">
+        <article class="metric metric-primary">
+          <div class="metric-label"><span>ASKING PRICE SAMPLE</span><span class="metric-icon" aria-hidden="true">↗</span></div>
+          <strong id="metric-count" class="metric-value">—</strong><span class="metric-foot">asking-price records</span>
+        </article>
+        <article class="metric">
+          <div class="metric-label"><span>MIDDLE ASKING PRICE</span></div>
+          <strong id="metric-median" class="metric-value">—</strong><span class="metric-foot">median · PHP</span>
+        </article>
+        <article class="metric">
+          <div class="metric-label"><span>OBSERVED PRICE SPAN</span></div>
+          <strong id="metric-range" class="metric-value metric-range">—</strong><span class="metric-foot">observed low to high · PHP</span>
+        </article>
+        <article class="metric">
+          <div class="metric-label"><span>LISTING PHOTOS</span><span class="metric-icon photo-icon" aria-hidden="true">▧</span></div>
+          <strong id="metric-photos" class="metric-value">—</strong><span class="metric-foot">matched to listing records</span>
+        </article>
+      </section>
+      <section class="market-context" aria-label="Sample limitations">
+        <span class="context-mark" aria-hidden="true">!</span>
+        <p><strong>Read these as asking prices, not completed sales.</strong> This snapshot is useful for browsing and a classroom demo. The prediction below is an experimental trained candidate with limited coverage.</p>
+        <details class="methodology">
+          <summary>How this sample was collected</summary>
+          <p>Manually observed from two public Philippine Facebook groups on 08 Dec 2026. Prices are seller asking prices, and condition details are seller claims. All 51 accepted records have a matched local photo. Four ads were marked sold at observation; their figures are historical asking prices, not confirmed sale prices. The Ertiga's PHP350,000 price uses a scale chosen by the project owner; the source card displayed PHP350.</p>
+        </details>
+      </section>
+      <section class="prediction-section" id="prediction" aria-labelledby="prediction-title">
+        <div class="section-heading">
+          <div><p class="eyebrow"><span class="eyebrow-rule"></span> TRAINED CANDIDATE / EXPERIMENTAL</p><h2 id="prediction-title">Estimate an asking price</h2></div>
+          <p class="section-aside">A model trained on real local listings.<br>Supported families and years only.</p>
+        </div>
+        <div class="prediction-layout">
+          <form id="prediction-form" class="prediction-form">
+            <p class="prediction-intro">Choose a vehicle family and year. The model learned from observed asking prices; it does not inspect the car or verify its condition.</p>
+            <div class="prediction-fields">
+              <div class="filter-field"><label class="field-label" for="prediction-family">Vehicle family</label><select id="prediction-family" required><option value="">Choose a family</option></select></div>
+              <div class="filter-field"><label class="field-label" for="prediction-year">Model year</label><select id="prediction-year" required disabled><option value="">Choose a year</option></select></div>
+              <div class="filter-field"><label class="field-label" for="prediction-asking">Listed price, if known <span class="optional">optional</span></label><input id="prediction-asking" type="number" min="1" step="any" inputmode="numeric" placeholder="PHP amount"></div>
+            </div>
+            <button class="prediction-button" type="submit">Estimate asking price <span aria-hidden="true">→</span></button>
+          </form>
+          <div class="prediction-output" id="prediction-output" aria-live="polite">
+            <p class="output-kicker">MODEL RESULT</p>
+            <p class="output-placeholder">Select a supported vehicle to see the trained estimate.</p>
+          </div>
+        </div>
+        <p class="model-footnote" id="model-footnote">Loading model details…</p>
+      </section>
+      <section class="listing-section" id="listings" aria-labelledby="listing-title">
+        <div class="section-heading">
+          <div><p class="eyebrow"><span class="eyebrow-rule"></span> THE LISTING ROOM</p><h2 id="listing-title">Find a car <span class="heading-count" id="heading-count">51</span></h2></div>
+          <p class="section-aside">Every photo and detail below comes from its source listing.<br>Condition notes are seller-reported.</p>
+        </div>
+        <search>
+        <form class="filter-panel" id="filters">
+          <div class="filter-search"><label class="field-label" for="search-input">Search listings</label><div class="search-control">
+            <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="6.5"></circle><path d="m16 16 4.2 4.2"></path></svg>
+            <input id="search-input" name="q" type="search" placeholder="Try Toyota, Pampanga, cold aircon…"><kbd>/</kbd>
+          </div></div>
+          <div class="filter-field"><label class="field-label" for="make-filter">Make</label><select id="make-filter" name="make"><option value="">All makes</option></select></div>
+          <div class="filter-field"><label class="field-label" for="tag-filter">Seller-reported tag</label><select id="tag-filter" name="tag"><option value="">Any tag</option></select></div>
+          <div class="filter-field"><label class="field-label" for="sort-filter">Sort by</label><select id="sort-filter" name="sort">
+            <option value="source-order">Source order</option><option value="price-low">Price: low to high</option><option value="price-high">Price: high to low</option><option value="year-new">Year: newest first</option>
+          </select></div>
+          <button class="reset-button" id="reset-filters" type="button">Reset</button>
+        </form>
+        </search>
+        <div class="results-bar"><p id="results-summary" aria-live="polite">Loading local listings…</p><div class="results-key"><span class="key-dot"></span> Open a car to view its details <span class="results-divider"></span> Source link on every card</div></div>
+        <div id="listing-grid" class="listing-grid" aria-live="polite" aria-busy="true"></div>
+        <div id="empty-state" class="empty-state" hidden><div class="empty-mark" aria-hidden="true">⌕</div><h3>No cars match those filters.</h3><p>Try a different make, tag, or search phrase.</p><button class="button-secondary" id="empty-reset" type="button">Clear filters</button></div>
+        <p class="suppression-note" id="suppression-note" hidden>Price summaries need at least 10 matching listings. Keep browsing or broaden your filters.</p>
+      </section>
+    </main>
+    <dialog id="car-dialog" class="car-dialog" closedby="any" aria-labelledby="car-dialog-title">
+      <div class="car-dialog-shell">
+        <div class="car-dialog-top"><span>Car details</span><form method="dialog"><button class="car-dialog-close" type="submit" autofocus>Close <span aria-hidden="true">×</span></button></form></div>
+        <div id="car-dialog-content"></div>
+      </div>
+    </dialog>
+    <footer class="footer">
+      <a class="brand footer-brand" href="#overview"><span class="brand-mark" aria-hidden="true"><span></span><span></span><span></span></span><span class="brand-name">auto<span>presyo</span></span></a>
+      <p>Local academic demo · Philippine used-car asking prices · Snapshot: 08 Dec 2026</p><a href="#overview">Back to top ↑</a>
+    </footer>
+  </body>
+</html>

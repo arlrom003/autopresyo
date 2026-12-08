@@ -1,0 +1,505 @@
+{
+  "schema_version": 1,
+  "purpose": "Search vocabulary candidates derived from the reviewed Facebook sample and the user's Filipino tag examples. These are searchable seller disclosures, not inspection results.",
+  "normalization": "Keep one canonical tag ID, show the Filipino label, and index English/Tagalog aliases. Only apply a tag when the source explicitly states the claim. Preserve unknown as unknown.",
+  "candidates": [
+    {
+      "id": "aircon_cold",
+      "label_fil": "Malamig aircon",
+      "label_en": "Cold aircon",
+      "aliases": [
+        "malamig ang aircon",
+        "super cold aircon",
+        "ice-cold air conditioning",
+        "cold aircon",
+        "super cool a/c",
+        "ac cold"
+      ],
+      "category": "comfort",
+      "evidence_ids": [
+        "pang-fortuner-2015-2213761695937284",
+        "pang-isuzu-ipv-2012-observed-2026-12-08",
+        "pang-strada-2011-2222584088388378",
+        "pamp-3083873128623822",
+        "pang-hilux-2016-2221264495187004"
+      ],
+      "note": "Only map explicit cold/malamig/ice-cold wording; generic good aircon remains a separate claim."
+    },
+    {
+      "id": "aircon_reported_good",
+      "label_fil": "Maayos aircon",
+      "label_en": "Aircon reported good",
+      "aliases": [
+        "aircon in good condition",
+        "good aircon"
+      ],
+      "category": "comfort",
+      "evidence_ids": [
+        "pamp-accent-2018-1055226464272867",
+        "pang-lancer-2014"
+      ]
+    },
+    {
+      "id": "engine_no_blowby",
+      "label_fil": "Walang blow-by",
+      "label_en": "No blow-by reported",
+      "aliases": [
+        "walang blow by",
+        "no blowby",
+        "no blow-by"
+      ],
+      "category": "engine",
+      "evidence_ids": [
+        "pang-isuzu-ipv-2012-observed-2026-12-08"
+      ],
+      "note": "Do not imply a mechanical inspection."
+    },
+    {
+      "id": "engine_no_overheating",
+      "label_fil": "Hindi nag-o-overheat",
+      "label_en": "No overheating reported",
+      "aliases": [
+        "walang overheat",
+        "no overheat",
+        "no overheating"
+      ],
+      "category": "engine",
+      "evidence_ids": [
+        "pang-isuzu-ipv-2012-observed-2026-12-08"
+      ]
+    },
+    {
+      "id": "engine_no_issues",
+      "label_fil": "Walang issue sa makina",
+      "label_en": "No engine issues reported",
+      "aliases": [
+        "good engine",
+        "no engine issues"
+      ],
+      "category": "engine",
+      "evidence_ids": [
+        "pang-fortuner-2015-2213761695937284",
+        "pang-isuzu-ipv-2012-observed-2026-12-08",
+        "pang-lancer-2014"
+      ]
+    },
+    {
+      "id": "engine_no_error_codes",
+      "label_fil": "Walang error code",
+      "label_en": "No error codes reported",
+      "aliases": [
+        "no error codes"
+      ],
+      "category": "engine",
+      "evidence_ids": [
+        "pang-fortuner-2015-2213761695937284"
+      ]
+    },
+    {
+      "id": "engine_no_smoke",
+      "label_fil": "Walang usok",
+      "label_en": "No smoke reported",
+      "aliases": [
+        "no usok",
+        "walang usok",
+        "no smoke"
+      ],
+      "category": "engine",
+      "evidence_ids": [
+        "pang-vios-2021-2210936329553154"
+      ]
+    },
+    {
+      "id": "leak_none_reported",
+      "label_fil": "Walang tagas",
+      "label_en": "No leak reported",
+      "aliases": [
+        "no leak",
+        "walang tagas"
+      ],
+      "category": "engine",
+      "evidence_ids": [
+        "pang-vios-2021-2210936329553154"
+      ],
+      "note": "Source says generic no leak; do not narrow this to oil leak."
+    },
+    {
+      "id": "suspension_no_rattle",
+      "label_fil": "Walang kalampag",
+      "label_en": "No suspension rattle reported",
+      "aliases": [
+        "zero kalampag",
+        "walang kalampag",
+        "no kalampag"
+      ],
+      "category": "chassis",
+      "evidence_ids": [
+        "pang-isuzu-ipv-2012-observed-2026-12-08"
+      ]
+    },
+    {
+      "id": "body_no_rust",
+      "label_fil": "Walang bulok",
+      "label_en": "No rust reported",
+      "aliases": [
+        "walang bulok",
+        "no rust"
+      ],
+      "category": "body",
+      "evidence_ids": [
+        "pang-isuzu-ipv-2012-observed-2026-12-08"
+      ]
+    },
+    {
+      "id": "body_no_collision",
+      "label_fil": "Walang bangga",
+      "label_en": "No collision reported",
+      "aliases": [
+        "walang bangga",
+        "no collision",
+        "no history of collision"
+      ],
+      "category": "body",
+      "evidence_ids": [
+        "pang-isuzu-ipv-2012-observed-2026-12-08",
+        "pamp-mg-zs-2020"
+      ]
+    },
+    {
+      "id": "body_original_paint",
+      "label_fil": "Original paint",
+      "label_en": "Original paint reported",
+      "aliases": [
+        "original paint",
+        "100% original paint"
+      ],
+      "category": "body",
+      "evidence_ids": [
+        "pamp-mg-zs-2020",
+        "pang-vios-2017-2208881106425343",
+        "pang-fortuner-2017-2220269621953158"
+      ]
+    },
+    {
+      "id": "accident_history_none_reported",
+      "label_fil": "Walang accident history",
+      "label_en": "No accident reported",
+      "aliases": [
+        "no accident",
+        "walang bangga",
+        "no collision"
+      ],
+      "category": "history",
+      "evidence_ids": [
+        "pang-vios-2021-2210936329553154",
+        "pang-isuzu-ipv-2012-observed-2026-12-08"
+      ]
+    },
+    {
+      "id": "flood_history_none_reported",
+      "label_fil": "Hindi binaha",
+      "label_en": "No flood history reported",
+      "aliases": [
+        "not flooded",
+        "no history of flood",
+        "hindi binaha"
+      ],
+      "category": "history",
+      "evidence_ids": [
+        "pang-vios-2021-2210936329553154",
+        "pamp-mg-zs-2020"
+      ]
+    },
+    {
+      "id": "body_no_scratches",
+      "label_fil": "Walang gasgas",
+      "label_en": "No scratches reported",
+      "aliases": [
+        "no scratches",
+        "walang gasgas"
+      ],
+      "category": "body",
+      "evidence_ids": [
+        "pang-innova-2021-2205323866781067"
+      ]
+    },
+    {
+      "id": "body_no_dents",
+      "label_fil": "Walang yupi",
+      "label_en": "No dents reported",
+      "aliases": [
+        "no dents",
+        "walang yupi"
+      ],
+      "category": "body",
+      "evidence_ids": [
+        "pang-innova-2021-2205323866781067"
+      ]
+    },
+    {
+      "id": "factory_stock",
+      "label_fil": "All-stock",
+      "label_en": "Stock setup reported",
+      "aliases": [
+        "all stock",
+        "all-stock setup"
+      ],
+      "category": "modifications",
+      "evidence_ids": [
+        "pang-innova-2021-2205323866781067"
+      ]
+    },
+    {
+      "id": "inspection_welcome",
+      "label_fil": "Puwedeng ipa-check sa mekaniko",
+      "label_en": "Inspection welcome",
+      "aliases": [
+        "bring your trusted mechanic",
+        "bring your scanner",
+        "ready for viewing and inspection",
+        "unlimited checking welcome"
+      ],
+      "category": "inspection",
+      "evidence_ids": [
+        "pang-innova-2021-2205323866781067",
+        "pang-hilux-2016-2221264495187004",
+        "pang-fortuner-2015-2213761695937284"
+      ]
+    },
+    {
+      "id": "tires_new_reported",
+      "label_fil": "Bagong gulong (seller-reported)",
+      "label_en": "New tires reported",
+      "aliases": [
+        "brand new tires",
+        "new tire"
+      ],
+      "category": "service",
+      "evidence_ids": [
+        "pang-fortuner-2017-2220269621953158",
+        "pang-vios-2021-2210936329553154"
+      ]
+    },
+    {
+      "id": "interior_fresh_reported",
+      "label_fil": "Fresh interior (seller-reported)",
+      "label_en": "Fresh interior reported",
+      "aliases": [
+        "super fresh interior",
+        "fresh and well-maintained interior"
+      ],
+      "category": "interior",
+      "evidence_ids": [
+        "pang-innova-2021-2205323866781067",
+        "pang-fortuner-2017-2220269621953158",
+        "pang-hilux-2016-2221264495187004"
+      ]
+    },
+    {
+      "id": "engine_smooth_reported",
+      "label_fil": "Maayos ang andar ng makina",
+      "label_en": "Smooth engine reported",
+      "aliases": [
+        "smooth engine",
+        "maayos ang makina"
+      ],
+      "category": "engine",
+      "evidence_ids": [
+        "pang-innova-2021-2205323866781067"
+      ]
+    },
+    {
+      "id": "body_cosmetic_damage",
+      "label_fil": "May gasgas / chips",
+      "label_en": "Cosmetic damage reported",
+      "aliases": [
+        "minor chips and scratches"
+      ],
+      "category": "body_issue",
+      "evidence_ids": [
+        "pamp-accent-2018-1055226464272867"
+      ]
+    },
+    {
+      "id": "papers_complete",
+      "label_fil": "Complete papers",
+      "label_en": "Complete papers reported",
+      "aliases": [
+        "complete papers",
+        "complete legal documents",
+        "complete original papers"
+      ],
+      "category": "documents",
+      "evidence_ids": [
+        "pang-fortuner-2015-2213761695937284",
+        "pang-strada-2011-2222584088388378",
+        "pamp-3083873128623822"
+      ],
+      "note": "Do not infer clean title, original OR/CR, or current registration from this tag."
+    },
+    {
+      "id": "papers_or_cr_complete",
+      "label_fil": "Complete OR/CR",
+      "label_en": "OR/CR reported complete",
+      "aliases": [
+        "complete OR/CR"
+      ],
+      "category": "documents",
+      "evidence_ids": [
+        "pamp-accent-2018-1055226464272867"
+      ]
+    },
+    {
+      "id": "registration_reported_current",
+      "label_fil": "Rehistro valid hanggang [date]",
+      "label_en": "Registration reported valid through [date]",
+      "aliases": [
+        "registered until 2027",
+        "rehistro hanggang"
+      ],
+      "category": "documents",
+      "evidence_ids": [
+        "pamp-mg-zs-2020",
+        "pang-strada-2011-2222584088388378",
+        "pang-vios-2021-2210936329553154"
+      ],
+      "note": "Store the stated date separately; month/day may be unknown."
+    },
+    {
+      "id": "transmission_smooth_shifting",
+      "label_fil": "Maayos / smooth shifting",
+      "label_en": "Smooth shifting reported",
+      "aliases": [
+        "smooth shifting",
+        "smooth and responsive transmission",
+        "smooth shifting transmission"
+      ],
+      "category": "transmission",
+      "evidence_ids": [
+        "pang-fortuner-2015-2213761695937284",
+        "pang-fortuner-2017-2220269621953158",
+        "pang-vios-2017-2208881106425343"
+      ]
+    },
+    {
+      "id": "casa_maintained",
+      "label_fil": "Casa maintained",
+      "label_en": "Casa maintained reported",
+      "aliases": [
+        "casa maintained",
+        "casa-maintained"
+      ],
+      "category": "service",
+      "evidence_ids": [
+        "pamp-mg-zs-2020"
+      ]
+    },
+    {
+      "id": "service_records",
+      "label_fil": "May service records",
+      "label_en": "Service records available",
+      "aliases": [
+        "service records",
+        "service booklet"
+      ],
+      "category": "service",
+      "evidence_ids": [
+        "pamp-mg-zs-2020"
+      ]
+    },
+    {
+      "id": "lady_driven",
+      "label_fil": "Lady-driven",
+      "label_en": "Lady-driven reported",
+      "aliases": [
+        "lady driven"
+      ],
+      "category": "usage",
+      "evidence_ids": [
+        "pamp-accent-2018-1055226464272867"
+      ]
+    },
+    {
+      "id": "personal_use_only",
+      "label_fil": "Personal use",
+      "label_en": "Personal use reported",
+      "aliases": [
+        "personal use only",
+        "personal-use"
+      ],
+      "category": "usage",
+      "evidence_ids": [
+        "pamp-accent-2018-1055226464272867"
+      ]
+    },
+    {
+      "id": "ceramic_coating_reported",
+      "label_fil": "May ceramic coating",
+      "label_en": "Ceramic coating reported",
+      "aliases": [
+        "ceramic coating",
+        "newly detailed"
+      ],
+      "category": "body",
+      "evidence_ids": [
+        "pamp-accent-2018-1055226464272867"
+      ]
+    },
+    {
+      "id": "tires_condition_good_reported",
+      "label_fil": "Maayos ang mga gulong (ayon sa seller)",
+      "label_en": "Tires reported in good condition",
+      "aliases": [
+        "tires reported at 90%",
+        "tires at 90%",
+        "good tire condition"
+      ],
+      "category": "tires",
+      "evidence_ids": [
+        "pang-suzuki-swift-2017-2221093368537450"
+      ],
+      "note": "Seller-reported condition only; not independently inspected."
+    },
+    {
+      "id": "underchassis_no_issue_reported",
+      "label_fil": "Walang issue sa ilalim (ayon sa seller)",
+      "label_en": "No underchassis issue reported",
+      "aliases": [
+        "no underchassis issue",
+        "underchassis no issue",
+        "walang issue sa ilalim"
+      ],
+      "category": "chassis",
+      "evidence_ids": [
+        "pang-suzuki-swift-2017-2221093368537450",
+        "pamp-vios-2017-3079645599046575"
+      ],
+      "note": "Seller-reported condition only; not independently inspected."
+    },
+    {
+      "id": "long_drive_tested_reported",
+      "label_fil": "Subok sa long drive (ayon sa seller)",
+      "label_en": "Long-drive tested reported",
+      "aliases": [
+        "tested long drive",
+        "long-drive tested",
+        "subok sa long drive"
+      ],
+      "category": "usage",
+      "evidence_ids": [
+        "pang-vios-2014-2220783781901742"
+      ],
+      "note": "Seller-reported use claim; not an inspection result."
+    }
+  ],
+  "user_proposed_not_yet_observed": [
+    {
+      "id": "oil_splatter_absent",
+      "label_fil": "Walang talsik",
+      "aliases": [
+        "walang talsik",
+        "no oil splatter"
+      ]
+    }
+  ]
+}

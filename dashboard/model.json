@@ -1,0 +1,88 @@
+{
+  "schema_version": 1,
+  "model_version": "demo-ridge-log-2026-12-08-v3",
+  "trained_at_utc": "2026-12-08T04:25:21.091090+00:00",
+  "target": "PHP seller asking price",
+  "source_dataset": "facebook-public-sample-2026-12-08-v6",
+  "source_sha256": "df4c08eec0501410047c948bec21c0eeecea11e91a199d7907f89929ac37fa58",
+  "algorithm": "ridge regression on log asking price with vehicle family and year",
+  "alpha": 1.0,
+  "reference_year": 2018,
+  "families": {
+    "Chevrolet Trailblazer": {
+      "count": 2,
+      "min_year": 2013,
+      "max_year": 2020
+    },
+    "Mitsubishi Montero": {
+      "count": 2,
+      "min_year": 2015,
+      "max_year": 2020
+    },
+    "Mitsubishi Xpander": {
+      "count": 2,
+      "min_year": 2019,
+      "max_year": 2022
+    },
+    "Suzuki Swift": {
+      "count": 2,
+      "min_year": 2017,
+      "max_year": 2020
+    },
+    "Toyota Fortuner": {
+      "count": 15,
+      "min_year": 2014,
+      "max_year": 2026
+    },
+    "Toyota Innova": {
+      "count": 2,
+      "min_year": 2016,
+      "max_year": 2021
+    },
+    "Toyota Vios": {
+      "count": 15,
+      "min_year": 2014,
+      "max_year": 2022
+    }
+  },
+  "family_order": [
+    "Chevrolet Trailblazer",
+    "Mitsubishi Montero",
+    "Mitsubishi Xpander",
+    "Suzuki Swift",
+    "Toyota Fortuner",
+    "Toyota Innova",
+    "Toyota Vios"
+  ],
+  "coefficients": [
+    13.271209601010245,
+    0.3630522261699017,
+    0.001199098160064374,
+    0.22994926808565427,
+    -0.04085616967764842,
+    -0.3929267065670248,
+    0.47558766857258994,
+    0.1630798981192769,
+    -0.43603305669284853
+  ],
+  "training_rows": 40,
+  "total_accepted_rows": 51,
+  "validation": {
+    "method": "leave-one-observation-out; descriptive only, no separate final holdout",
+    "mae_php": 109124,
+    "median_baseline_mae_php": 326700,
+    "median_absolute_error_php": 68452,
+    "validation_rows": 40,
+    "family_mae_php": {
+      "Chevrolet Trailblazer": 20637,
+      "Mitsubishi Montero": 115795,
+      "Mitsubishi Xpander": 67342,
+      "Suzuki Swift": 124193,
+      "Toyota Fortuner": 173935,
+      "Toyota Innova": 153135,
+      "Toyota Vios": 52915
+    }
+  },
+  "supported_inputs": "Only listed families and their observed year ranges. Trim, mileage, location, and seller claims are not used.",
+  "limitations": "Small convenience sample; repeated seller vehicles may remain unidentified. No calibrated interval, sale-price target, or production approval."
+}

@@ -1,0 +1,60 @@
+services:
+  db:
+    image: postgres:17
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: autopresyo
+      POSTGRES_USER: autopresyo
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U autopresyo -d autopresyo"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+  api:
+    build:
+      context: .
+      dockerfile: server/Dockerfile
+    environment:
+      DATABASE_URL: postgresql://autopresyo@db:5432/autopresyo
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      ALLOW_LOCAL_MEDIA: "1"
+      SUPABASE_URL: ${SUPABASE_URL:?Set SUPABASE_URL in .env}
+      SUPABASE_PUBLISHABLE_KEY: ${SUPABASE_PUBLISHABLE_KEY:?Set SUPABASE_PUBLISHABLE_KEY in .env}
+    volumes:
+      - ./data/facebook:/app/data/facebook:ro
+    depends_on:
+      seed:
+        condition: service_completed_successfully
+    ports:
+      - "127.0.0.1:8000:8000"
+  seed:
+    build:
+      context: .
+      dockerfile: server/Dockerfile
+    command: ["python", "-m", "server.seed"]
+    environment:
+      DATABASE_URL: postgresql://autopresyo@db:5432/autopresyo
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - ./data/facebook:/app/data/facebook:ro
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: "no"
+  web:
+    build:
+      context: .
+      dockerfile: web/Dockerfile
+      args:
+        VITE_SUPABASE_URL: ${SUPABASE_URL}
+        VITE_SUPABASE_PUBLISHABLE_KEY: ${SUPABASE_PUBLISHABLE_KEY}
+    depends_on:
+      - api
+    ports:
+      - "127.0.0.1:8080:80"
+
+volumes:
+  postgres_data:

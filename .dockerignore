@@ -1,0 +1,12 @@
+.venv
+.env
+web/.env.local
+.tools
+tmp
+docs/screenshots/.brave-profile
+web/node_modules
+web/dist
+**/__pycache__
+*.pyc
+*.csv
+*.md

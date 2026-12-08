@@ -1,0 +1,15 @@
+.env
+web/.env.local
+.venv/
+.tools/
+web/node_modules/
+web/dist/
+web/*.tsbuildinfo
+docs/screenshots/.brave-profile/
+**/__pycache__/
+*.pyc
+data/facebook/*
+!data/facebook/README.md
+!data/facebook/tag-candidates.json
+docs/screenshots/
+tmp/
