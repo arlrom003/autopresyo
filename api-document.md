@@ -16,6 +16,8 @@ Marketplace vehicle details: new seller listings require `mileage_km` (integer, 
 
 Photo galleries: `POST /marketplace/listings/{id}/photos` accepts 1–5 multipart fields named `photos`, each a JPEG, PNG, or WebP of at most 5 MB. Uploading replaces the existing gallery; the first image is the cover. The older single `POST /marketplace/listings/{id}/photo` route still works and replaces the gallery with one image. Public and seller-owned listings include `photo_count`; `GET /marketplace/listings/{id}/photo?index=0` through `index=4` serves active listing photos. Existing single-photo listings remain readable as a one-image gallery.
 
+Seller listing detail: `GET /marketplace/listings/{id}` returns the public detail of an active seller listing; withdrawn or unknown IDs return 404. `GET /marketplace/listings/{id}/price-context` compares its asking price with the latest research snapshot using the same make, the first word of the model name as a family, and model years within ±3. It returns the cohort label, year bounds, snapshot date/version, count, and `price_type: "asking"`. Median and range are null when fewer than 10 research listings match. This is descriptive asking-price context, not a transaction-price estimate or trim/mileage/condition-adjusted valuation.
+
 ## Conventions
 
 Base /api/v1; UTF-8 JSON; secure provider session cookies with CSRF/origin checks for mutations. Server enforces roles and active account status. Success envelope: {"data": ...}. Collections add meta(page,page_size,has_more), default 20/max 50; stable sort includes ID. ISO UTC timestamps; YYYY-MM-DD calendar dates; integer PHP centavos.

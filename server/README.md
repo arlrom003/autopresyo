@@ -19,6 +19,8 @@ New users choose a buyer or seller marketplace profile after Supabase sign-in. S
 
 New seller listings also collect mileage, transmission, and fuel type. These remain unknown on older records until the seller edits them. Buyers can filter by those fields. A seller can upload 1–5 photos per car; selecting new photos on edit replaces the gallery. The first photo is the cover. The previous single-photo upload route and existing photos continue to work.
 
+An active seller listing has a public detail endpoint and a descriptive research price-context endpoint. The comparison uses the latest dataset version, same make and first model word, and ±3 model years. It reveals the median and range only for cohorts of at least 10; it always returns the count and snapshot date. Mixed trims, mileage and condition mean the result is an asking-price reference, not a vehicle valuation.
+
 The seed is pinned to `facebook-public-sample-2026-12-08-v6`; a changed source file requires a new version, not silent replacement. The starter migration is `server/schema.sql`. It deliberately stores just the reviewed public projection for this slice, not the future private import/audit/model tables in `backend-schema.md`.
 
 `ALLOW_LOCAL_MEDIA=1` permits the API to serve the matched local photos for this laptop demonstration. Leave it unset for a public deployment until reuse rights and private storage rules are settled. The API never returns a filesystem path as a media URL.

@@ -10,6 +10,8 @@ The supplied 14-page academic proposal is the functional basis. Carwow informs b
 
 The implemented local marketplace now supports Supabase buyer/seller profiles, private messaging, seller-owned listings with Filipino seller claims, mileage, transmission and fuel type, buyer filters, and up to five photos per car. The local single-photo listing remains readable; its new vehicle details are unknown until the seller edits it. This working slice is still smaller than the proposal's full analytical and admin system.
 
+Seller listings now have shareable detail views with a personal buyer checklist and a research asking-price comparison. The price comparison is shown only for at least 10 records from the latest local snapshot; it is not a sale-price claim or adjusted valuation. The existing 2016 Fortuner seller listing currently matches 10 research records across 2013–2019 and displays a ₱880,000 median asking price as of 2026-12-08.
+
 ## Documents
 
 | Document | Purpose |

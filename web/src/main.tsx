@@ -46,7 +46,7 @@ function App() {
   const [authError, setAuthError] = useState('');
   const [authBusy, setAuthBusy] = useState(false);
   const [identity, setIdentity] = useState<Identity | null>(null);
-  const [view, setView] = useState<'dashboard' | 'marketplace' | 'prediction'>('dashboard');
+  const [view, setView] = useState<'dashboard' | 'marketplace' | 'prediction'>(() => new URLSearchParams(location.search).has('listing') ? 'marketplace' : 'dashboard');
   const [accountType, setAccountType] = useState<'buyer' | 'seller'>('buyer');
   const [displayName, setDisplayName] = useState('');
   const dialog = useRef<HTMLDialogElement>(null);
@@ -168,10 +168,20 @@ function App() {
     history.replaceState(null, '', url);
   }
 
+  function navigate(next: 'dashboard' | 'marketplace' | 'prediction') {
+    const url = new URL(location.href);
+    if (url.searchParams.has('listing')) {
+      url.searchParams.delete('listing');
+      history.replaceState(null, '', url);
+      if (next === 'marketplace') window.dispatchEvent(new PopStateEvent('popstate'));
+    }
+    setView(next);
+  }
+
   const makes = [...new Set(catalog.map((car) => car.make))];
   return <>
     <a className="skip" href="#listings">Skip to listings</a>
-    <header className="topbar"><a className="brand" href="#top" onClick={() => setView('dashboard')}>auto<span>presyo</span></a><nav aria-label="Main navigation"><button type="button" aria-current={view === 'dashboard' ? 'page' : undefined} onClick={() => setView('dashboard')}>Market data</button><button type="button" aria-current={view === 'prediction' ? 'page' : undefined} onClick={() => setView('prediction')}>Price estimate</button><button type="button" aria-current={view === 'marketplace' ? 'page' : undefined} onClick={() => setView('marketplace')}>Buy & sell</button></nav><div className="account">{identity ? <><span>{identity.email} · {identity.profile?.role || 'Choose account type'}</span><button type="button" onClick={() => void supabase?.auth.signOut()}>Sign out</button></> : <button type="button" onClick={() => { setAuthMode('sign-in'); setAuthError(''); authDialog.current?.showModal(); }}>Sign in</button>}</div></header>
+    <header className="topbar"><a className="brand" href="#top" onClick={() => navigate('dashboard')}>auto<span>presyo</span></a><nav aria-label="Main navigation"><button type="button" aria-current={view === 'dashboard' ? 'page' : undefined} onClick={() => navigate('dashboard')}>Market data</button><button type="button" aria-current={view === 'prediction' ? 'page' : undefined} onClick={() => navigate('prediction')}>Price estimate</button><button type="button" aria-current={view === 'marketplace' ? 'page' : undefined} onClick={() => navigate('marketplace')}>Buy & sell</button></nav><div className="account">{identity ? <><span>{identity.email} · {identity.profile?.role || 'Choose account type'}</span><button type="button" onClick={() => void supabase?.auth.signOut()}>Sign out</button></> : <button type="button" onClick={() => { setAuthMode('sign-in'); setAuthError(''); authDialog.current?.showModal(); }}>Sign in</button>}</div></header>
     {view === 'marketplace' ? <Marketplace identity={identity} onSignIn={() => { setAuthMode('sign-in'); setAuthError(''); authDialog.current?.showModal(); }} /> : view === 'prediction' ? <Prediction /> :
     <main id="top">
       <section className="hero" id="overview"><div><p className="eyebrow">PHILIPPINE ASKING-PRICE DASHBOARD</p><h1>Know the asking price.<br /><em>See the listing.</em></h1><p>Reviewed Philippine listings show source links and seller-reported details when the local research dataset is installed.</p></div><aside><strong>Academic dataset</strong><span>{stats?.dataset_version ? `${stats.listing_count} matching asking-price records in a small local snapshot; not completed sales.` : 'The private research dataset is not included in the public repository. Seller-owned cars remain available under Buy & sell.'}</span></aside></section>

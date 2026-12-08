@@ -3,6 +3,7 @@
 import json
 from io import BytesIO
 from pathlib import Path
+from statistics import median
 from typing import Literal
 from uuid import UUID, uuid4
 
@@ -161,6 +162,57 @@ def marketplace_listings(
              transmission, transmission, fuel_type, fuel_type, max_mileage_km, max_mileage_km, limit),
         ).fetchall()
     return {"data": rows}
+
+
+@router.get("/marketplace/listings/{listing_id}")
+def marketplace_listing_detail(listing_id: UUID):
+    with connect() as connection:
+        row = connection.execute(
+            """SELECT l.id, l.make, l.model, l.year, l.mileage_km, l.transmission, l.fuel_type,
+                      l.asking_price_centavos, l.location, l.description, l.tag_ids, l.created_at,
+                      (l.photo_file IS NOT NULL OR jsonb_array_length(l.photo_files) > 0) AS has_photo,
+                      CASE WHEN jsonb_array_length(l.photo_files) > 0 THEN jsonb_array_length(l.photo_files)
+                           WHEN l.photo_file IS NOT NULL THEN 1 ELSE 0 END AS photo_count,
+                      p.display_name AS seller_name
+               FROM marketplace_listings l JOIN marketplace_profiles p ON p.user_id = l.seller_id
+               WHERE l.id = %s AND l.status = 'active'""", (listing_id,)
+        ).fetchone()
+    if not row:
+        raise HTTPException(404, "Listing not found")
+    return {"data": row}
+
+
+@router.get("/marketplace/listings/{listing_id}/price-context")
+def listing_price_context(listing_id: UUID):
+    with connect() as connection:
+        listing = connection.execute(
+            "SELECT make, model, year FROM marketplace_listings WHERE id = %s AND status = 'active'",
+            (listing_id,),
+        ).fetchone()
+        if not listing:
+            raise HTTPException(404, "Listing not found")
+        family = listing["model"].split()[0]
+        year_min, year_max = max(1900, listing["year"] - 3), min(2100, listing["year"] + 3)
+        version = connection.execute(
+            "SELECT version, observed_on FROM dataset_versions ORDER BY imported_at DESC LIMIT 1"
+        ).fetchone()
+        rows = connection.execute(
+            """SELECT asking_price_centavos FROM vehicle_listings
+               WHERE dataset_version = %s AND lower(make) = lower(%s)
+                 AND lower(split_part(model, ' ', 1)) = lower(%s)
+                 AND year BETWEEN %s AND %s""",
+            (version["version"] if version else None, listing["make"], family, year_min, year_max),
+        ).fetchall()
+    prices = [row["asking_price_centavos"] for row in rows]
+    enough = len(prices) >= 10
+    return {"data": {
+        "make": listing["make"], "model_family": family, "year_min": year_min, "year_max": year_max,
+        "listing_count": len(prices), "as_of": version["observed_on"] if version else None,
+        "dataset_version": version["version"] if version else None, "price_type": "asking",
+        "suppressed": not enough, "median_centavos": round(median(prices)) if enough else None,
+        "min_centavos": min(prices) if enough else None,
+        "max_centavos": max(prices) if enough else None,
+    }}
 
 
 @router.post("/marketplace/listings", status_code=201)

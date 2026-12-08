@@ -72,6 +72,16 @@ class MarketplaceFlowTests(unittest.TestCase):
             self.assertTrue(visible["has_photo"])
             self.assertEqual(visible["photo_count"], 2)
             self.assertEqual(visible["mileage_km"], 52000)
+            detail = client.get(f"/api/v1/marketplace/listings/{listing_id}")
+            self.assertEqual(detail.status_code, 200, detail.text)
+            self.assertEqual(detail.json()["data"]["photo_count"], 2)
+            context = client.get(f"/api/v1/marketplace/listings/{listing_id}/price-context")
+            self.assertEqual(context.status_code, 200, context.text)
+            self.assertEqual(context.json()["data"]["price_type"], "asking")
+            self.assertEqual(context.json()["data"]["model_family"], "Vios")
+            self.assertEqual(context.json()["data"]["suppressed"], context.json()["data"]["listing_count"] < 10)
+            if context.json()["data"]["suppressed"]:
+                self.assertIsNone(context.json()["data"]["median_centavos"])
             self.assertEqual(visible["tag_ids"], listing_payload["tag_ids"])
             self.assertEqual(next(row for row in client.get("/api/v1/me/listings").json()["data"] if row["id"] == listing_id)["tag_ids"], listing_payload["tag_ids"])
             changed = {**listing_payload, "description": "Updated test car description with verified ownership.", "tag_ids": ["oil_splatter_absent"], "status": "active"}
@@ -97,6 +107,8 @@ class MarketplaceFlowTests(unittest.TestCase):
             self.assertEqual(client.post(f"/api/v1/me/conversations/{conversation_id}/messages", json={"body": "Yes, still available."}).status_code, 201)
             self.assertEqual(client.put(f"/api/v1/marketplace/listings/{listing_id}",
                                         json={**changed, "status": "withdrawn"}).status_code, 200)
+            self.assertEqual(client.get(f"/api/v1/marketplace/listings/{listing_id}").status_code, 404)
+            self.assertEqual(client.get(f"/api/v1/marketplace/listings/{listing_id}/price-context").status_code, 404)
             self.assertEqual(client.get(f"/api/v1/marketplace/listings/{listing_id}/photo").status_code, 404)
             active[0] = buyer
             self.assertEqual(client.post(f"/api/v1/marketplace/listings/{listing_id}/contact",
