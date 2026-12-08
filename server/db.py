@@ -11,7 +11,7 @@ def connect():
     url = os.environ.get("DATABASE_URL")
     if not url:
         raise RuntimeError("DATABASE_URL is required")
-    return psycopg.connect(url, row_factory=dict_row)
+    return psycopg.connect(url, row_factory=dict_row, prepare_threshold=None, connect_timeout=8)
 
 
 def migrate():

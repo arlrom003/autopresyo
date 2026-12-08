@@ -11,6 +11,28 @@ type Thread = { conversation: Conversation; messages: Message[] };
 const pesos = (centavos: number) => new Intl.NumberFormat('en-PH', { style: 'currency', currency: 'PHP', maximumFractionDigits: 0 }).format(centavos / 100);
 const vehicleLabel = (value: string | null) => value ? value.toUpperCase() === 'CVT' ? 'CVT' : value[0].toUpperCase() + value.slice(1) : 'Not provided';
 
+async function compactPhoto(file: File): Promise<File> {
+  const image = await createImageBitmap(file);
+  try {
+    for (const maxSide of [1600, 1200, 900]) {
+      const scale = Math.min(1, maxSide / Math.max(image.width, image.height));
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.round(image.width * scale);
+      canvas.height = Math.round(image.height * scale);
+      const context = canvas.getContext('2d');
+      if (!context) throw new Error('Could not prepare the car photo.');
+      context.fillStyle = '#fff';
+      context.fillRect(0, 0, canvas.width, canvas.height);
+      context.drawImage(image, 0, 0, canvas.width, canvas.height);
+      for (const quality of [0.82, 0.65, 0.5]) {
+        const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/jpeg', quality));
+        if (blob && blob.size <= 650_000) return new File([blob], file.name.replace(/\.[^.]+$/, '') + '.jpg', { type: 'image/jpeg' });
+      }
+    }
+    throw new Error('This photo could not be reduced for upload. Choose a smaller image.');
+  } finally { image.close(); }
+}
+
 function PhotoGallery({ listing, large = false }: { listing: Listing; large?: boolean }) {
   const [index, setIndex] = useState(0);
   if (!listing.has_photo) return <div className="photo-missing">Photo unavailable</div>;
@@ -74,7 +96,7 @@ export default function Marketplace({ identity, onSignIn }: { identity: Identity
   }
   async function uploadPhotos(id: string, files: File[]) {
     const data = new FormData();
-    files.forEach((file) => data.append('photos', file));
+    for (const file of files) data.append('photos', await compactPhoto(file));
     await authorizedJson(`/api/v1/marketplace/listings/${id}/photos`, { method: 'POST', body: data });
   }
   async function openThread(id: string) {
@@ -281,7 +303,7 @@ export default function Marketplace({ identity, onSignIn }: { identity: Identity
       {editing && <label>Status<select name="status" defaultValue={editing.status || 'active'}><option value="active">Active</option><option value="withdrawn">Withdrawn</option></select></label>}
       <label className="wide">Description<textarea name="description" required minLength={10} maxLength={2000} rows={5} defaultValue={editing?.description} /></label>
       <fieldset className="seller-tags"><legend>Common seller tags</legend><p>Select only claims you can personally confirm. Buyers see these as your statements, not inspection results.</p><div className="seller-tag-options">{tags.map((tag) => <label key={tag.id}><input type="checkbox" name="tag_ids" value={tag.id} defaultChecked={editing?.tag_ids?.includes(tag.id)} />{tag.label}</label>)}</div></fieldset>
-      <label className="wide">Car photos {editing?.has_photo && `(currently ${editing.photo_count})`}<input name="photos" type="file" accept="image/jpeg,image/png,image/webp" multiple required={!editing?.has_photo} /><span className="field-help">Choose 1–5 JPEG, PNG, or WebP photos, each up to 5 MB. The first is the cover. On edit, selecting photos replaces the current gallery; leave empty to keep it. Photos are resized and metadata is removed.</span></label>
+        <label className="wide">Car photos {editing?.has_photo && `(currently ${editing.photo_count})`}<input name="photos" type="file" accept="image/jpeg,image/png,image/webp" multiple required={!editing?.has_photo} /><span className="field-help">Choose 1–5 JPEG, PNG, or WebP photos, each up to 5 MB. The first is the cover. On edit, selecting photos replaces the current gallery; leave empty to keep it. Photos are reduced for upload and metadata is removed.</span></label>
       <button type="submit" disabled={busy}>{busy ? 'Saving…' : editing ? 'Save changes' : 'Post car'}</button>{editing && <button className="secondary" type="button" onClick={() => { setEditing(null); setView('mine'); }}>Cancel</button>}</form></section>}
     {view === 'messages' && identity && <section aria-labelledby="messages-title"><h2 id="messages-title">Messages</h2><div className="inbox"><div className="inbox-list">{conversations.length ? conversations.map((item) => <button type="button" key={item.id} aria-current={thread?.conversation.id === item.id ? 'true' : undefined} onClick={() => void openThread(item.id)}><strong>{item.year} {item.make} {item.model}</strong><span>{item.other_name}</span></button>) : <p>No conversations yet.</p>}</div><div className="thread">{thread ? <><h3>{thread.conversation.year} {thread.conversation.make} {thread.conversation.model}</h3><p>Conversation with {thread.conversation.other_name}</p><ol className="message-list">{thread.messages.map((message) => <li key={message.id} className={message.sender_id === identity.id ? 'own' : ''}><span>{message.sender_id === identity.id ? 'You' : thread.conversation.other_name}</span><p>{message.body}</p></li>)}</ol><form onSubmit={(event) => void sendReply(event)} method="post" className="message-form"><label>Reply<textarea name="reply" rows={3} maxLength={2000} required value={reply} onChange={(event) => setReply(event.target.value)} /></label><button type="submit" disabled={busy}>{busy ? 'Sending…' : 'Send reply'}</button></form></> : <p>Choose a conversation to read and reply.</p>}</div></div></section>}
     <dialog ref={contactDialog} onClose={() => setContact(null)} className="contact-dialog" aria-labelledby="contact-title">{contact && <form method="post" onSubmit={(event) => void contactSeller(event)} className="contact-panel"><div className="dialog-top"><h2 id="contact-title">Contact {contact.seller_name}</h2><button type="button" onClick={() => contactDialog.current?.close()}>Close ×</button></div><p>About the {contact.year} {contact.make} {contact.model}</p><label>Your message<textarea name="message" rows={5} minLength={1} maxLength={2000} required value={body} onChange={(event) => setBody(event.target.value)} placeholder="Is this car still available?" /></label><button type="submit" disabled={busy}>{busy ? 'Sending…' : 'Send message'}</button></form>}</dialog>

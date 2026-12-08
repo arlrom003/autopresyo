@@ -1,0 +1,11 @@
+.env
+web/.env.local
+.venv/
+.tools/
+web/node_modules/
+web/dist/
+docs/screenshots/
+tmp/
+data/facebook/listings-demo.json
+data/facebook/photos/
+data/marketplace-uploads/

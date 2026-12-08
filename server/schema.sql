@@ -44,6 +44,11 @@ ALTER TABLE marketplace_listings ADD COLUMN IF NOT EXISTS fuel_type text CHECK (
 ALTER TABLE marketplace_listings ADD COLUMN IF NOT EXISTS photo_files jsonb NOT NULL DEFAULT '[]'::jsonb;
 CREATE INDEX IF NOT EXISTS marketplace_listings_recent ON marketplace_listings (created_at DESC) WHERE status = 'active';
 
+CREATE TABLE IF NOT EXISTS marketplace_photo_blobs (
+  filename text PRIMARY KEY,
+  content bytea NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS marketplace_conversations (
   id uuid PRIMARY KEY,
   listing_id uuid NOT NULL REFERENCES marketplace_listings(id),
@@ -91,3 +96,13 @@ CREATE TABLE IF NOT EXISTS vehicle_listings (
 CREATE INDEX IF NOT EXISTS vehicle_listings_make_model_year ON vehicle_listings (make, model, year);
 CREATE INDEX IF NOT EXISTS vehicle_listings_price ON vehicle_listings (asking_price_centavos);
 CREATE INDEX IF NOT EXISTS vehicle_listings_observed ON vehicle_listings (observed_on);
+
+-- Supabase exposes public-schema tables through PostgREST; only FastAPI should read them.
+ALTER TABLE dataset_versions ENABLE ROW LEVEL SECURITY;
+ALTER TABLE user_roles ENABLE ROW LEVEL SECURITY;
+ALTER TABLE marketplace_profiles ENABLE ROW LEVEL SECURITY;
+ALTER TABLE marketplace_listings ENABLE ROW LEVEL SECURITY;
+ALTER TABLE marketplace_photo_blobs ENABLE ROW LEVEL SECURITY;
+ALTER TABLE marketplace_conversations ENABLE ROW LEVEL SECURITY;
+ALTER TABLE marketplace_messages ENABLE ROW LEVEL SECURITY;
+ALTER TABLE vehicle_listings ENABLE ROW LEVEL SECURITY;

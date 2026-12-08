@@ -8,7 +8,7 @@ from typing import Literal
 from uuid import UUID, uuid4
 
 from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, Response
 from PIL import Image, ImageOps, UnidentifiedImageError
 from pydantic import BaseModel, Field, ValidationInfo, field_validator
 
@@ -311,24 +311,24 @@ def replace_listing_photos(listing_id: UUID, photos: list[UploadFile], user_id: 
                 prepared.append(output.getvalue())
         except (UnidentifiedImageError, Image.DecompressionBombError, OSError, ValueError):
             raise HTTPException(422, "Choose valid JPEG, PNG, or WebP photos")
-    MEDIA_DIR.mkdir(parents=True, exist_ok=True)
     filenames = [f"{listing_id}-{uuid4().hex}.jpg" for _ in prepared]
-    try:
+    with connect() as connection:
         for filename, image_bytes in zip(filenames, prepared):
-            (MEDIA_DIR / filename).write_bytes(image_bytes)
-        with connect() as connection:
-            row = connection.execute(
-                """UPDATE marketplace_listings SET photo_file = %s, photo_files = %s::jsonb
-                   WHERE id = %s AND seller_id = %s RETURNING id""",
-                (filenames[0], json.dumps(filenames), listing_id, user_id),
-            ).fetchone()
-            if not row:
-                raise HTTPException(404, "Listing not found")
-    except Exception:
-        for filename in filenames:
-            (MEDIA_DIR / filename).unlink(missing_ok=True)
-        raise
-    for filename in set(listing["photo_files"] + ([listing["photo_file"]] if listing["photo_file"] else [])):
+            connection.execute(
+                "INSERT INTO marketplace_photo_blobs (filename, content) VALUES (%s, %s)",
+                (filename, image_bytes),
+            )
+        row = connection.execute(
+            """UPDATE marketplace_listings SET photo_file = %s, photo_files = %s::jsonb
+               WHERE id = %s AND seller_id = %s RETURNING id""",
+            (filenames[0], json.dumps(filenames), listing_id, user_id),
+        ).fetchone()
+        if not row:
+            raise HTTPException(404, "Listing not found")
+        old_filenames = set(listing["photo_files"] + ([listing["photo_file"]] if listing["photo_file"] else []))
+        for filename in old_filenames:
+            connection.execute("DELETE FROM marketplace_photo_blobs WHERE filename = %s", (filename,))
+    for filename in old_filenames:
         old = (MEDIA_DIR / filename).resolve()
         if old.is_relative_to(MEDIA_DIR.resolve()):
             old.unlink(missing_ok=True)
@@ -347,6 +347,12 @@ def listing_photo(listing_id: UUID, index: int = Query(0, ge=0, le=4)):
     files = row["photo_files"] or ([row["photo_file"]] if row["photo_file"] else [])
     if index >= len(files):
         raise HTTPException(404, "Photo unavailable")
+    with connect() as connection:
+        stored = connection.execute(
+            "SELECT content FROM marketplace_photo_blobs WHERE filename = %s", (files[index],)
+        ).fetchone()
+    if stored:
+        return Response(bytes(stored["content"]), media_type="image/jpeg", headers={"Cache-Control": "no-store"})
     path = (MEDIA_DIR / files[index]).resolve()
     if not path.is_relative_to(MEDIA_DIR.resolve()) or not path.is_file():
         raise HTTPException(404, "Photo unavailable")
