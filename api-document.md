@@ -10,6 +10,8 @@ The local marketplace also implements `POST /me/profile` (choose buyer/seller on
 
 Marketplace additions: `PUT /marketplace/listings/{id}` replaces seller-owned listing details and sets `active` or `withdrawn`; `POST /marketplace/listings/{id}/photo` accepts one authenticated multipart image; `GET /marketplace/listings/{id}/photo` serves the current resized JPEG for an active listing. The public listing projection includes `has_photo`. A withdrawn listing is absent from public browsing and cannot receive a new contact request. The React price estimate reads a versioned static trained artifact; it is an experimental client calculation, not the proposed governed `/predict-price` service.
 
+Seller tags: `GET /marketplace/tags` returns the curated Filipino options, including the user-proposed “Walang talsik.” `POST /marketplace/listings` and `PUT /marketplace/listings/{id}` accept an optional `tag_ids` array of unique IDs from that list; invalid IDs return 422. Public and seller-owned listing responses include `tag_ids`. `GET /marketplace/listings?tag_id=aircon_cold` filters active listings by one seller claim. Tags describe what a seller reports, not an independent inspection.
+
 ## Conventions
 
 Base /api/v1; UTF-8 JSON; secure provider session cookies with CSRF/origin checks for mutations. Server enforces roles and active account status. Success envelope: {"data": ...}. Collections add meta(page,page_size,has_more), default 20/max 50; stable sort includes ID. ISO UTC timestamps; YYYY-MM-DD calendar dates; integer PHP centavos.

@@ -30,11 +30,17 @@ class MarketplaceFlowTests(unittest.TestCase):
                 "make": "Toyota", "model": "Vios", "year": 2019,
                 "asking_price_centavos": 45000000, "location": "Pampanga",
                 "description": "Test car used for the private message integration check.",
+                "tag_ids": ["aircon_cold", "engine_no_blowby"],
             }
+            self.assertIn("oil_splatter_absent", [tag["id"] for tag in client.get("/api/v1/marketplace/tags").json()["data"]])
+            self.assertEqual(client.post("/api/v1/marketplace/listings", json={**listing_payload, "tag_ids": ["unknown"]}).status_code, 422)
             response = client.post("/api/v1/marketplace/listings", json=listing_payload)
             self.assertEqual(response.status_code, 201, response.text)
             listing_id = response.json()["data"]["id"]
             self.assertIn(listing_id, [row["id"] for row in client.get("/api/v1/marketplace/listings").json()["data"]])
+            self.assertIn(listing_id, [row["id"] for row in client.get("/api/v1/marketplace/listings?tag_id=aircon_cold").json()["data"]])
+            self.assertNotIn(listing_id, [row["id"] for row in client.get("/api/v1/marketplace/listings?tag_id=oil_splatter_absent").json()["data"]])
+            self.assertEqual(client.get("/api/v1/marketplace/listings?tag_id=unknown").status_code, 422)
             self.assertEqual(client.post(f"/api/v1/marketplace/listings/{listing_id}/photo",
                                          files={"photo": ("bad.txt", b"not an image", "image/png")}).status_code, 422)
             picture = BytesIO()
@@ -45,8 +51,11 @@ class MarketplaceFlowTests(unittest.TestCase):
             self.assertEqual(client.get(f"/api/v1/marketplace/listings/{listing_id}/photo").headers["content-type"], "image/jpeg")
             visible = next(row for row in client.get("/api/v1/marketplace/listings").json()["data"] if row["id"] == listing_id)
             self.assertTrue(visible["has_photo"])
-            changed = {**listing_payload, "description": "Updated test car description with verified ownership.", "status": "active"}
+            self.assertEqual(visible["tag_ids"], listing_payload["tag_ids"])
+            self.assertEqual(next(row for row in client.get("/api/v1/me/listings").json()["data"] if row["id"] == listing_id)["tag_ids"], listing_payload["tag_ids"])
+            changed = {**listing_payload, "description": "Updated test car description with verified ownership.", "tag_ids": ["oil_splatter_absent"], "status": "active"}
             self.assertEqual(client.put(f"/api/v1/marketplace/listings/{listing_id}", json=changed).status_code, 200)
+            self.assertIn(listing_id, [row["id"] for row in client.get("/api/v1/marketplace/listings?tag_id=oil_splatter_absent").json()["data"]])
 
             active[0] = buyer
             self.assertEqual(client.post("/api/v1/me/profile", json={"role": "buyer", "display_name": "Test Buyer"}).status_code, 201)

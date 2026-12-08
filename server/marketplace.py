@@ -1,5 +1,6 @@
 """Seller-owned listings and private buyer/seller conversations."""
 
+import json
 from io import BytesIO
 from pathlib import Path
 from typing import Literal
@@ -18,6 +19,15 @@ router = APIRouter(prefix="/api/v1")
 MEDIA_DIR = Path(__file__).resolve().parents[1] / "data/marketplace-uploads"
 MAX_UPLOAD_BYTES = 5 * 1024 * 1024
 Image.MAX_IMAGE_PIXELS = 20_000_000
+TAG_SOURCE = json.loads((Path(__file__).resolve().parents[1] / "data/facebook/tag-candidates.json").read_text(encoding="utf-8"))
+COMMON_TAG_IDS = (
+    "aircon_cold", "engine_no_blowby", "oil_splatter_absent", "engine_no_overheating",
+    "engine_no_smoke", "leak_none_reported", "suspension_no_rattle", "body_no_rust",
+    "body_no_collision", "flood_history_none_reported", "papers_complete", "papers_or_cr_complete",
+)
+TAG_LABELS = {item["id"]: item["label_fil"] for item in
+              TAG_SOURCE["candidates"] + TAG_SOURCE["user_proposed_not_yet_observed"]}
+COMMON_TAGS = [{"id": tag_id, "label": TAG_LABELS[tag_id]} for tag_id in COMMON_TAG_IDS]
 
 
 class ProfileIn(BaseModel):
@@ -39,6 +49,7 @@ class ListingIn(BaseModel):
     asking_price_centavos: int = Field(gt=0, le=100_000_000_000)
     location: str = Field(min_length=2, max_length=120)
     description: str = Field(min_length=10, max_length=2000)
+    tag_ids: list[str] = Field(default_factory=list, max_length=12)
 
     @field_validator("make", "model", "location", "description")
     @classmethod
@@ -46,6 +57,13 @@ class ListingIn(BaseModel):
         value = value.strip()
         if len(value) < {"make": 2, "model": 1, "location": 2, "description": 10}[info.field_name]:
             raise ValueError("This field is too short")
+        return value
+
+    @field_validator("tag_ids")
+    @classmethod
+    def valid_tags(cls, value):
+        if len(value) != len(set(value)) or any(tag_id not in COMMON_TAG_IDS for tag_id in value):
+            raise ValueError("Choose unique tags from the common seller tag list")
         return value
 
 
@@ -107,16 +125,24 @@ def create_profile(payload: ProfileIn, user_id: UUID = Depends(current_user)):
     return {"data": row}
 
 
+@router.get("/marketplace/tags")
+def marketplace_tags():
+    return {"data": COMMON_TAGS}
+
+
 @router.get("/marketplace/listings")
-def marketplace_listings(limit: int = Query(24, ge=1, le=50)):
+def marketplace_listings(limit: int = Query(24, ge=1, le=50), tag_id: str | None = None):
+    if tag_id is not None and tag_id not in COMMON_TAG_IDS:
+        raise HTTPException(422, "Unknown seller tag")
     with connect() as connection:
         rows = connection.execute(
             """SELECT l.id, l.make, l.model, l.year, l.asking_price_centavos,
-                      l.location, l.description, l.created_at,
+                      l.location, l.description, l.tag_ids, l.created_at,
                       l.photo_file IS NOT NULL AS has_photo, p.display_name AS seller_name
                FROM marketplace_listings l JOIN marketplace_profiles p ON p.user_id = l.seller_id
-               WHERE l.status = 'active' ORDER BY l.created_at DESC, l.id DESC LIMIT %s""",
-            (limit,),
+               WHERE l.status = 'active' AND (%s::jsonb IS NULL OR l.tag_ids @> %s::jsonb)
+               ORDER BY l.created_at DESC, l.id DESC LIMIT %s""",
+            (json.dumps([tag_id]) if tag_id else None, json.dumps([tag_id]) if tag_id else None, limit),
         ).fetchall()
     return {"data": rows}
 
@@ -127,12 +153,12 @@ def create_listing(payload: ListingIn, user_id: UUID = Depends(current_user)):
         require_role(connection, user_id, "seller")
         row = connection.execute(
             """INSERT INTO marketplace_listings
-                 (id, seller_id, make, model, year, asking_price_centavos, location, description)
-               VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
-               RETURNING id, make, model, year, asking_price_centavos, location, description, created_at,
+                 (id, seller_id, make, model, year, asking_price_centavos, location, description, tag_ids)
+               VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s::jsonb)
+               RETURNING id, make, model, year, asking_price_centavos, location, description, tag_ids, created_at,
                          false AS has_photo""",
             (uuid4(), user_id, payload.make.strip(), payload.model.strip(), payload.year,
-             payload.asking_price_centavos, payload.location.strip(), payload.description.strip()),
+             payload.asking_price_centavos, payload.location.strip(), payload.description.strip(), json.dumps(payload.tag_ids)),
         ).fetchone()
     return {"data": row}
 
@@ -142,7 +168,7 @@ def my_listings(user_id: UUID = Depends(current_user)):
     with connect() as connection:
         require_role(connection, user_id, "seller")
         rows = connection.execute(
-            "SELECT id, make, model, year, asking_price_centavos, location, description, status, "
+            "SELECT id, make, model, year, asking_price_centavos, location, description, tag_ids, status, "
             "photo_file IS NOT NULL AS has_photo, created_at "
             "FROM marketplace_listings WHERE seller_id = %s ORDER BY created_at DESC", (user_id,)
         ).fetchall()
@@ -156,12 +182,12 @@ def edit_listing(listing_id: UUID, payload: ListingEditIn, user_id: UUID = Depen
         row = connection.execute(
             """UPDATE marketplace_listings
                SET make = %s, model = %s, year = %s, asking_price_centavos = %s,
-                   location = %s, description = %s, status = %s
+                   location = %s, description = %s, tag_ids = %s::jsonb, status = %s
                WHERE id = %s AND seller_id = %s
                RETURNING id, make, model, year, asking_price_centavos, location,
-                         description, status, photo_file IS NOT NULL AS has_photo""",
+                         description, tag_ids, status, photo_file IS NOT NULL AS has_photo""",
             (payload.make, payload.model, payload.year, payload.asking_price_centavos,
-             payload.location, payload.description, payload.status, listing_id, user_id),
+             payload.location, payload.description, json.dumps(payload.tag_ids), payload.status, listing_id, user_id),
         ).fetchone()
     if not row:
         raise HTTPException(404, "Listing not found")
