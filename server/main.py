@@ -5,6 +5,7 @@ import json
 import os
 from pathlib import Path
 from statistics import mean, median
+from urllib.parse import quote
 
 from fastapi import Depends, FastAPI, HTTPException, Query
 from fastapi.responses import FileResponse
@@ -38,8 +39,13 @@ SORT = {
 def public_record(row):
     local_photo_path = row.pop("local_photo_path", None)
     row["photo_path"] = Path(local_photo_path).name if local_photo_path else None
-    row["photos"] = ([{"url": f"/api/v1/vehicles/{row['id']}/photo", "alt": "Seller listing photo"}]
-                     if os.environ.get("ALLOW_LOCAL_MEDIA") == "1" else [])
+    if row["photo_path"] and os.environ.get("SUPABASE_URL"):
+        url = f"{os.environ['SUPABASE_URL'].rstrip('/')}/storage/v1/object/public/research-photos/{quote(row['photo_path'])}"
+    elif row["photo_path"] and os.environ.get("ALLOW_LOCAL_MEDIA") == "1":
+        url = f"/api/v1/vehicles/{row['id']}/photo"
+    else:
+        url = None
+    row["photos"] = [{"url": url, "alt": "Seller listing photo"}] if url else []
     return row
 
 

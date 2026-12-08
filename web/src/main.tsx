@@ -28,19 +28,6 @@ async function getJson<T>(path: string, signal?: AbortSignal): Promise<T> {
   return response.json() as Promise<T>;
 }
 
-async function withPrivatePhotos(cars: Vehicle[], signedIn: boolean): Promise<Vehicle[]> {
-  if (!signedIn || !supabase) return cars;
-  const paths = cars.map((car) => car.photo_path).filter((path): path is string => Boolean(path));
-  if (!paths.length) return cars;
-  const { data, error } = await supabase.storage.from('research-photos').createSignedUrls(paths, 3600);
-  if (error || !data) return cars;
-  const urls = new Map(paths.map((path, index) => [path, data[index]?.signedUrl]));
-  return cars.map((car) => {
-    const url = car.photo_path && urls.get(car.photo_path);
-    return url ? { ...car, photos: [{ url, alt: 'Seller listing photo' }] } : car;
-  });
-}
-
 function App() {
   const [catalog, setCatalog] = useState<{ make: string; model: string }[]>([]);
   const [tags, setTags] = useState<{ id: string; label: string }[]>([]);
@@ -144,29 +131,24 @@ function App() {
     Promise.all([
       getJson<Envelope<Vehicle[]>>(`/api/v1/vehicles?${query}`, controller.signal),
       getJson<Envelope<Stats>>(`/api/v1/statistics?${query}`, controller.signal),
-    ]).then(async ([list, summary]) => {
-      const cars = await withPrivatePhotos(list.data, Boolean(identity));
-      if (controller.signal.aborted) return;
-      setVehicles((current) => page === 1 ? cars : [...current, ...cars]);
+    ]).then(([list, summary]) => {
+      setVehicles((current) => page === 1 ? list.data : [...current, ...list.data]);
       setHasMore(Boolean(list.meta?.has_more));
       setStats(summary.data);
     }).catch((cause) => {
       if (cause.name !== 'AbortError') setError('The API is unavailable. Start PostgreSQL, seed the dataset, and run the API.');
     }).finally(() => { if (!controller.signal.aborted) setLoading(false); });
     return () => controller.abort();
-  }, [filters, page, identity]);
+  }, [filters, page]);
 
   useEffect(() => {
     const id = new URLSearchParams(location.search).get('car');
     if (!id) return;
     const controller = new AbortController();
     getJson<Envelope<Vehicle>>(`/api/v1/vehicles/${encodeURIComponent(id)}`, controller.signal)
-      .then(async (result) => {
-        const [car] = await withPrivatePhotos([result.data], Boolean(identity));
-        if (!controller.signal.aborted) setSelected(car);
-      }).catch(() => {});
+      .then((result) => setSelected(result.data)).catch(() => {});
     return () => controller.abort();
-  }, [identity]);
+  }, []);
 
   useEffect(() => {
     if (selected && !dialog.current?.open) dialog.current?.showModal();
@@ -202,7 +184,7 @@ function App() {
     <header className="topbar"><a className="brand" href="#top" onClick={() => navigate('dashboard')}>auto<span>presyo</span></a><nav aria-label="Main navigation"><button type="button" aria-current={view === 'dashboard' ? 'page' : undefined} onClick={() => navigate('dashboard')}>Market data</button><button type="button" aria-current={view === 'prediction' ? 'page' : undefined} onClick={() => navigate('prediction')}>Price estimate</button><button type="button" aria-current={view === 'marketplace' ? 'page' : undefined} onClick={() => navigate('marketplace')}>Buy & sell</button></nav><div className="account">{identity ? <><span>{identity.email} · {identity.profile?.role || 'Choose account type'}</span><button type="button" onClick={() => void supabase?.auth.signOut()}>Sign out</button></> : <button type="button" onClick={() => { setAuthMode('sign-in'); setAuthError(''); authDialog.current?.showModal(); }}>Sign in</button>}</div></header>
     {view === 'marketplace' ? <Marketplace identity={identity} onSignIn={() => { setAuthMode('sign-in'); setAuthError(''); authDialog.current?.showModal(); }} /> : view === 'prediction' ? <Prediction /> :
     <main id="top">
-      <section className="hero" id="overview"><div><p className="eyebrow">PHILIPPINE ASKING-PRICE DASHBOARD</p><h1>Know the asking price.<br /><em>See the listing.</em></h1><p>Reviewed Philippine listings show source links and seller-reported details. Sign in to view their saved photos.</p></div><aside><strong>Academic dataset</strong><span>{stats?.dataset_version ? `${stats.listing_count} matching asking-price records in a small observed snapshot; not completed sales.` : 'The research dataset has not been loaded. Seller-owned cars remain available under Buy & sell.'}</span></aside></section>
+      <section className="hero" id="overview"><div><p className="eyebrow">PHILIPPINE ASKING-PRICE DASHBOARD</p><h1>Know the asking price.<br /><em>See the listing.</em></h1><p>Reviewed Philippine listings show photos, source links, and seller-reported details.</p></div><aside><strong>Academic dataset</strong><span>{stats?.dataset_version ? `${stats.listing_count} matching asking-price records in a small observed snapshot; not completed sales.` : 'The research dataset has not been loaded. Seller-owned cars remain available under Buy & sell.'}</span></aside></section>
       <section className="metrics" aria-label="Asking-price summary"><div><span>Matching listings</span><strong>{stats?.listing_count ?? '—'}</strong></div><div><span>Median asking price</span><strong>{stats && !stats.suppressed && stats.median_centavos !== null ? money(stats.median_centavos) : '—'}</strong></div><div><span>Observed price span</span><strong>{stats && !stats.suppressed && stats.min_centavos !== null && stats.max_centavos !== null ? `${money(stats.min_centavos)} – ${money(stats.max_centavos)}` : '—'}</strong></div></section>
       {stats?.suppressed && <p className="notice">Price summary is hidden when fewer than 10 cars match.</p>}
       <section id="listings" className="listings"><div className="section-heading"><div><p className="eyebrow">EXPLORE THE SAMPLE</p><h2>Find a car</h2></div><p>Condition details are seller claims, not inspection results.</p></div>
@@ -216,7 +198,7 @@ function App() {
         <p className="result-note" role="status">{error || (loading && page === 1 ? 'Loading listings…' : `${stats?.listing_count ?? 0} listings found`)}</p>
         {!loading && vehicles.length === 0 && <p className="market-empty">{stats?.dataset_version ? 'No cars match these filters.' : 'No research listings are installed.'}</p>}
         <div className="grid">{vehicles.map((car) => <article className="card" key={car.id}>
-          {car.photos[0] ? <button className="photo-button" type="button" onClick={() => openCar(car)} aria-label={`View ${car.year} ${car.make} ${car.model}`}><img src={car.photos[0].url} alt={`${car.year} ${car.make} ${car.model} seller listing photo`} width="640" height="400" loading="lazy" /></button> : <div className="photo-missing">{car.photo_path && !identity ? 'Sign in to view photo' : 'Photo unavailable'}</div>}
+          {car.photos[0] ? <button className="photo-button" type="button" onClick={() => openCar(car)} aria-label={`View ${car.year} ${car.make} ${car.model}`}><img src={car.photos[0].url} alt={`${car.year} ${car.make} ${car.model} seller listing photo`} width="640" height="400" loading="lazy" /></button> : <div className="photo-missing">Photo unavailable</div>}
           <div className="card-body"><h3>{car.year} {car.make} {car.model}</h3><strong>{money(car.asking_price_centavos)}</strong><p>{[car.transmission, car.fuel, car.mileage_km !== null ? `${car.mileage_km.toLocaleString()} km` : car.mileage_stated].filter(Boolean).join(' · ') || 'Specs not stated'}</p><p>{car.location_stated || 'Location not stated'}</p><button type="button" onClick={() => openCar(car)}>View car</button></div>
         </article>)}</div>
         {hasMore && <button className="load-more" type="button" onClick={() => setPage(page + 1)} disabled={loading}>{loading ? 'Loading…' : 'Show more cars'}</button>}
